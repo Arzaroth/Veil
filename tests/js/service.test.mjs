@@ -59,24 +59,50 @@ test("a success starts one fade and a trailing error has no effect", () => {
   expect(lock.failedAttempts).toBe(0);
 });
 
-test("the shell sees a held or stranded session as locked even after the request clears", () => {
+test.each(["request", "locked", "secure", "stranded", "released"])("publish the %s state", (phase) => {
   const lock = service({
-    lockRequested: false, strandedLock: false, sessionLock: { locked: false, secure: true },
+    lockRequested: phase === "request", strandedLock: phase === "stranded",
+    sessionLock: { locked: phase === "locked", secure: phase === "secure" },
     publishSessionLocked: vi.fn(),
   }, "currentlyLocked", "syncSessionLocked");
   lock.syncSessionLocked();
-  lock.sessionLock.secure = false;
-  lock.strandedLock = true;
-  lock.syncSessionLocked();
-  lock.strandedLock = false;
-  lock.syncSessionLocked();
-  expect(lock.publishSessionLocked.mock.calls).toEqual([[true], [true], [false]]);
+  expect(lock.publishSessionLocked).toHaveBeenCalledWith(phase !== "released");
+});
+
+test("a second IPC lock cancels the fade until a new success", () => {
+  const timer = { restart() { this.running = true; }, stop() { this.running = false; } };
+  const stopped = { stop: vi.fn() };
+  const lock = service({
+    lockRequested: true, passwordPamConfigured: true, sessionLock: { locked: true, secure: false },
+    strandedLock: false, unlocking: false, unlockFadeTimer: timer, publishSessionLocked: vi.fn(),
+    sessionLockStabilizeTimer: stopped, pendingSessionLockTimer: stopped, idleBlankTimer: stopped,
+    resetAuthenticationState: vi.fn(), startFingerprint: vi.fn(), armBlankTimer: vi.fn(),
+    noteSleepRequested: vi.fn(), runWake: vi.fn(), logEvent: vi.fn(),
+  }, "currentlyLocked", "syncSessionLocked", "finishUnlock", "releaseLock", "cancelUnlock");
+  const handler = qml.match(/function lock\(\): string \{([\s\S]*?)\n    \}/)[1];
+  const request = runInNewContext("(function () {" + handler + "})", { root: lock });
+  lock.finishUnlock();
+  expect(timer.running).toBe(true);
+  expect(lock.currentlyLocked()).toBe(true);
+  expect(request()).toBe("ok");
+  expect(timer.running).toBe(false);
+  expect(lock.unlocking).toBe(false);
+  expect(lock.currentlyLocked()).toBe(true);
+  expect(lock.resetAuthenticationState).toHaveBeenCalledOnce();
+  expect(lock.startFingerprint).toHaveBeenCalledOnce();
+  lock.finishUnlock();
+  expect(timer.running).toBe(true);
+  expect(lock.publishSessionLocked).not.toHaveBeenCalled();
+  lock.releaseLock();
+  expect(lock.currentlyLocked()).toBe(false);
+  expect(lock.publishSessionLocked).toHaveBeenCalledWith(false);
 });
 
 test("lid wake notices sleep before the next tick and preserves the longer countdown", () => {
-  const timer = { idleMs: 5000, resumeMs: 15000, restart() { this.running = true; } };
+  let now = 60000;
+  const timer = { idleMs: 5000, resumeMs: 15000, restart: vi.fn(() => { timer.running = true; }) };
   const lock = service({
-    Date: { now: () => 60000 }, FingerprintModel, idleBlankTimer: timer,
+    Date: { now: () => now }, FingerprintModel, idleBlankTimer: timer,
     lockRequested: true, fingerprintPaused: true, wakeProcess: { running: false },
     fingerprintResumeTimer: { lastTickMs: 1000, interval: 1000, running: true, stop() { this.running = false; } },
     resumeFingerprint: vi.fn(), nudgeFingerprint: vi.fn(),
@@ -87,11 +113,20 @@ test("lid wake notices sleep before the next tick and preserves the longer count
   expect(lock.fingerprintSleptWhilePaused).toBe(true);
   expect(lock.resumeFingerprint).toHaveBeenCalledOnce();
   expect(timer.interval).toBe(15000);
+  now += 3000;
   lock.armBlankTimer();
+  expect(timer.restart).toHaveBeenCalledOnce();
+  expect(timer.armedAt).toBe(60000);
   expect(timer.interval).toBe(15000);
   timer.idleMs = 30000;
   lock.armBlankTimer();
   expect(timer.interval).toBe(30000);
+  timer.idleMs = 5000;
+  lock.armBlankTimer();
+  expect(timer.interval).toBe(12000);
+  now += 11000;
+  lock.armBlankTimer();
+  expect(timer.interval).toBe(5000);
 });
 
 test("only a ready desktop still can replace the per-output preload during a lock", () => {

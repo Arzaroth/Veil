@@ -13,6 +13,7 @@ mkdir -p "$work/bin" "$work/home"
 log="$work/calls"
 cat >"$work/bin/omarchy-plugin-list" <<FAKE
 #!/usr/bin/env bash
+if [[ -n "\${VEIL_PLUGIN_STATE:-}" ]]; then echo "\$VEIL_PLUGIN_STATE"; exit 0; fi
 [[ -f "$work/home/.config/omarchy/plugins/arzaroth.veil/manifest.json" && -z "\${VEIL_NEVER_KNOWN:-}" ]] && echo '[{"id": "arzaroth.veil", "clonedFrom": "omarchy.lock", "enabled": false}]' || echo '[]'
 FAKE
 chmod +x "$work/bin/omarchy-plugin-list"
@@ -73,6 +74,24 @@ VEIL_NEVER_KNOWN=1 VEIL_RESCAN_TRIES=2 "$install" >/dev/null 2>&1
 check "a plugin the shell never picks up fails the install" "$?" "1"
 check "and nothing is enabled or disabled" "$(calls)" \
   "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;"
+
+: >"$log"
+VEIL_PLUGIN_STATE='[{"id":"arzaroth.veil","enabled":true,"clonedFrom":""}]' VEIL_RESCAN_TRIES=1 "$install" >/dev/null 2>&1
+check "a stale pre-clone registration is refused" "$?" "1"
+check "the old lock stays enabled until the registry refreshes" "$(calls)" \
+  "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;"
+
+: >"$log"
+legacy='[{"id":"arzaroth.veil","enabled":true,"clonedFrom":"omarchy.lock"},{"id":"omarchy.lock","enabled":false}]'
+VEIL_PLUGIN_STATE="$legacy" "$install" --no-restart >/dev/null
+check "upgrade enables the source before the clone so native disable can restore it" "$(calls)" \
+  "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable omarchy.lock;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;"
+
+: >"$log"
+echo '{"cloneSourceRestores":["arzaroth.veil"]}' >"$HOME/.config/omarchy/shell.json"
+VEIL_PLUGIN_STATE="$legacy" "$install" --no-restart >/dev/null
+check "repeat upgrade keeps an existing restore record" "$(calls)" \
+  "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;"
 
 version="$(jq -r .version "$repo/package.json")"
 srv="$work/srv"
