@@ -176,9 +176,10 @@ Item {
       readonly property string path: root.video ? root.videoPosterPath : root.backgroundPath
       readonly property string query: root.backgroundVersion || root.backgroundVersionPrefix !== "v"
         ? "?" + root.backgroundVersionPrefix + "=" + root.backgroundVersion : ""
-      sourceSize: root.wallpaperDecodeSize.width > 0 && root.wallpaperDecodeSize.height > 0
+      readonly property size decodeSize: root.wallpaperDecodeSize.width > 0 && root.wallpaperDecodeSize.height > 0
         ? root.wallpaperDecodeSize : Qt.size(width, height)
-      source: root.loadBackground && path && !Util.isVideoPath(path) && sourceSize.width > 0 && sourceSize.height > 0
+      sourceSize: decodeSize
+      source: root.loadBackground && path && !Util.isVideoPath(path) && decodeSize.width > 0 && decodeSize.height > 0
         ? Util.fileUrl(path) + query : ""
       fillMode: Image.PreserveAspectCrop
       asynchronous: true

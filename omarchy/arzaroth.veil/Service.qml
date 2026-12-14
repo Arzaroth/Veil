@@ -69,7 +69,7 @@ Item {
   property string backgroundPath: ""
   property string videoPosterPath: ""
   property int backgroundVersion: 0
-  // The wallpaper file's mtime and size. The lock caches its wallpaper by
+  // The wallpaper file's mtime, size and inode. The lock caches its wallpaper by
   // version, so a file overwritten in place must bump the version too.
   property string backgroundSignature: ""
   property string lastEvent: "init"
