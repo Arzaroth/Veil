@@ -109,8 +109,12 @@ check "repeat upgrade succeeds" "$?" "0"
 check "repeat upgrade keeps an existing restore record" "$(calls)" \
   "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;"
 
+check "Veil still owns the lock before native disable" \
+  "$(jq -r '.disabledPlugins == ["omarchy.lock"] and .cloneSourceRestores == ["arzaroth.veil"]' "$config")" "true"
 omarchy-plugin-disable arzaroth.veil
-check "native disable restores the stock lock" "$(jq -r '(.disabledPlugins // []) | index("omarchy.lock")' "$config")" "null"
+check "native disable succeeds" "$?" "0"
+check "native disable restores the stock lock and clears the restore record" \
+  "$(jq -r '(.disabledPlugins // []) == [] and (.cloneSourceRestores // []) == []' "$config")" "true"
 unset VEIL_TRACK_RESTORE
 
 version="$(jq -r .version "$repo/package.json")"
