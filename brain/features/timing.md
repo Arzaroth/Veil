@@ -16,7 +16,8 @@ authentication, for the reverse fade.
 upstream 5 s). The same delay applies after a media key lights the screen.
 A wake after sleep gives the lock 15 s (`resumeMs`). Opening the lid wakes the
 screen and fingerprint reader on systems that send `omarchy-shell lock wake`.
-A shorter timer cannot cut a longer countdown short.
+Changing the idle delay takes effect on the next wake while preserving any
+remaining resume grace.
 
 ## Sources
 

@@ -12,7 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Count a failed password once when PAM sends both callbacks and clear the
   pending password even if the lock has already closed.
 - Report the session as locked to Omarchy until the unlock fade finishes.
-  Restore the stock lock before disabling Veil during installer rollback.
+  A new lock request during that fade cancels the unlock.
+- Restore the stock lock on installer rollback and when disabling Veil after
+  an upgrade from an older release.
+- Apply a shorter blank delay on the next wake while keeping the remaining
+  grace period after sleep.
 - Wake a blanked display and resume fingerprint checks after sleep or lid
   opening. Blank again after a media key lights the screen.
 - Keep the password field still with reduced motion and when recreating a

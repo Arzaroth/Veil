@@ -22,8 +22,8 @@ fingerprint retry model in `FingerprintModel.js` stay as upstream wrote them.
   starts after authentication has succeeded, never before.
 - While `unlocking`, input is off (`inputEnabled: lockRequested && !unlocking`)
   and a second success is ignored. A lock request during the fade
-  (`beginLock`) stops the timer and clears `unlocking`, so the screen stays
-  locked.
+  (`lock` IPC) calls `cancelUnlock()` to stop the timer and restart authentication
+  on the existing lock. See `tests/js/service.test.mjs`.
 - A change that touches a `PamContext`, `lockRequested`, `sessionLock.locked`
   or `beginLock`'s guards is reviewed against upstream's file first
   (`.claude/skills/upstream-check`).

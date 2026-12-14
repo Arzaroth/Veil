@@ -20,7 +20,9 @@ the machine without a lock", "The snapshot is private").
 The shell recognizes Veil as a clone of `omarchy.lock`. When the shell
 supplies `publishSessionLocked`, `syncSessionLocked()` reports a request,
 a compositor lock or a stranded lock. The 450 ms fade holds the session lock.
-`releaseLock()` publishes again after releasing it.
+`releaseLock()` publishes again after releasing it. Another IPC lock request
+during the fade calls `cancelUnlock()`, stops the timer and resets authentication
+on the existing surface without taking new snapshots.
 
 ## Wallpaper
 
@@ -79,7 +81,8 @@ lock surfaces' views and the preview get `settings`. See
 leaves active password checks and pending countdowns alone. The sleep watch
 and the lid helper's `lock wake` IPC both call `runWake()`. The first to notice
 sleep restores the fingerprint retry grace and requests a 15 s countdown.
-A subsequent wake preserves a longer remaining countdown.
+The timer tracks that deadline in `resumeUntil`. A subsequent wake uses the
+longer of the remaining grace period and the current configured delay.
 
 ## Sources
 
