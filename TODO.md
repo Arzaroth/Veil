@@ -4,8 +4,6 @@ Small work, and the decisions to take before each milestone.
 
 ## Small
 
-- The Omarchy wordmark fallback reads `$OMARCHY_PATH/logo.svg`; the QML
-  harness has no logo fixture, so its first run logs a missing-file warning.
 - The date line is still the weakest text over a bright wallpaper; consider a
   stronger shadow on the date alone.
 - `poster.sh` (video wallpaper poster) is upstream's and untested here.

@@ -13,8 +13,10 @@ authentication, for the reverse fade.
 
 **Blanking.** 30 s without input on the lock screen turns the displays off
 (`blank_after` in [settings.md](settings.md), `idleBlankTimer.idleMs`;
-upstream 5 s). After a resume it waits 15 s
-(`resumeMs`, upstream's).
+upstream 5 s). The same delay applies after a media key lights the screen.
+A wake after sleep gives the lock 15 s (`resumeMs`). Opening the lid wakes the
+screen and fingerprint reader on systems that send `omarchy-shell lock wake`.
+A shorter timer cannot cut a longer countdown short.
 
 ## Sources
 

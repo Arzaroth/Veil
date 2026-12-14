@@ -6,7 +6,7 @@ session lock and creates one `LockView` per monitor on lock.
 
 | File | Whose | Role |
 |---|---|---|
-| `manifest.json` | Veil | Plugin id `arzaroth.veil`, `kinds: ["service"]`, the `authentication` capability |
+| `manifest.json` | Veil | Plugin id `arzaroth.veil`, `kinds: ["service"]`, `omarchy.clonedFrom` identifies `omarchy.lock` as the source of the authentication capability |
 | `Service.qml` | upstream, with Veil's hooks | Lock request, the session lock, PAM, fingerprint, blanking, IPC (`omarchy-shell lock ...`) |
 | `LockView.qml` | Veil, keeping upstream's password field | What each monitor shows |
 | `Model.mjs` | Veil, compiled from `src/Model.mts` | Pure functions and constants the QML calls |
@@ -29,4 +29,4 @@ is what the `upstream-check` skill diffs.
 ## Sources
 
 - `omarchy/arzaroth.veil/`
-- Upstream: `shell/plugins/lock/` in basecamp/omarchy
+- Upstream: `shell/plugins/lock/` in omacom/omarchy

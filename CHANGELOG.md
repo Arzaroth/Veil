@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Count a failed password once when PAM sends both callbacks and clear the
+  pending password even if the lock has already closed.
+- Report the session as locked to Omarchy until the unlock fade finishes.
+  Restore the stock lock before disabling Veil during installer rollback.
+- Wake a blanked display and resume fingerprint checks after sleep or lid
+  opening. Blank again after a media key lights the screen.
+- Keep the password field still with reduced motion and when recreating a
+  screen after a failed attempt.
+- Detect wallpaper replacements more reliably and reuse a matching desktop
+  image when the shell makes it available.
+
 ## [0.2.0] - 2026-11-09
 
 ### Changed

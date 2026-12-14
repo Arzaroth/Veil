@@ -9,8 +9,10 @@ and refuses symlinks inside a plugin, so the plugin is copied there.
 2. Validates the manifest (`omarchy-plugin-validate`).
 3. Replaces `~/.config/omarchy/plugins/arzaroth.veil` with a copy of
    `omarchy/arzaroth.veil`, and asks the shell to rescan.
-4. Enables `arzaroth.veil`, then disables `omarchy.lock`; if that fails it
-   disables Veil again.
+4. Enables `arzaroth.veil` and disables `omarchy.lock`. The shell can already
+   have disabled the original when enabling its clone. If the disable command
+   fails, the installer enables the stock lock before disabling Veil. A failed
+   restore leaves Veil enabled.
 5. Restarts the shell, since a lock service only loads on a restart
    (`--no-restart` skips it).
 
