@@ -22,7 +22,10 @@ supplies `publishSessionLocked`, `syncSessionLocked()` reports a request,
 a compositor lock or a stranded lock. The 450 ms fade holds the session lock.
 `releaseLock()` publishes again after releasing it. Another IPC lock request
 during the fade calls `cancelUnlock()`, stops the timer and resets authentication
-on the existing surface without taking new snapshots.
+on the existing surface without taking new snapshots. If fingerprint enrollment
+is unknown, the service probes again. A stranded lock stays published while
+PAM availability is rechecked and until the new request takes over or the
+compositor probe clears it.
 
 ## Wallpaper
 
@@ -78,8 +81,8 @@ lock surfaces' views and the preview get `settings`. See
 
 `idleBlankTimer.idleMs` follows `settings.blankAfterMs` (30 s by default).
 `lockIdleMonitor` covers media keys that never reach the lock surface. It
-leaves active password checks and pending countdowns alone. The sleep watch
-and the lid helper's `lock wake` IPC both call `runWake()`. The first to notice
+leaves active password checks and pending countdowns alone. The sleep watch,
+a returning monitor after sleep and the lid helper's `lock wake` IPC both call `runWake()`. The first to notice
 sleep restores the fingerprint retry grace and requests a 15 s countdown.
 The timer tracks that deadline in `resumeUntil`. A subsequent wake uses the
 longer of the remaining grace period and the current configured delay.
