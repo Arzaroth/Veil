@@ -157,7 +157,6 @@ Item {
   function recoverStrandedLock() {
     if (!strandedLock || currentlyLocked() || !passwordPamConfigured) return
 
-    strandedLock = false
     logEvent("lock-stranded: recovering")
     beginLock()
   }
@@ -318,6 +317,7 @@ Item {
       captureSnapshots()
     }
     lockRequested = true
+    strandedLock = false
     armBlankTimer()
     logEvent("lock-requested")
     queueSessionLock()
@@ -1130,7 +1130,6 @@ Item {
   onPasswordPamConfiguredChanged: {
     if (!passwordPamConfigured) return
 
-    strandedLock = false
     strandedLockResolved = false
     strandedLockRetryTimer.rearm()
     checkStrandedLock()
