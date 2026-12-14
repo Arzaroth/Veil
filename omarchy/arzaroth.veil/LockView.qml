@@ -128,7 +128,13 @@ Item {
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
   }
   onFailedAttemptsChanged: {
-    if (failedAttempts > 0) shake.restart()
+    if (!started) return
+    if (failedAttempts > 0 && !Style.reduceMotion) {
+      shake.restart()
+    } else {
+      shake.stop()
+      shakeOffset.x = 0
+    }
   }
 
   // A VT switch, which the NVIDIA driver forces around every suspend, takes the
@@ -281,6 +287,7 @@ Item {
 
         BorderSurface {
           id: inputField
+          objectName: "passwordField"
           anchors.horizontalCenter: parent.horizontalCenter
           width: root.fieldWidth
           height: root.fieldHeight
@@ -292,10 +299,10 @@ Item {
 
           SequentialAnimation {
             id: shake
-            NumberAnimation { target: shakeOffset; property: "x"; to: -7; duration: 60; easing.type: Easing.OutQuad }
-            NumberAnimation { target: shakeOffset; property: "x"; to: 6; duration: 90; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeOffset; property: "x"; to: -3; duration: 80; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeOffset; property: "x"; to: 0; duration: 70; easing.type: Easing.OutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: -7; duration: Style.duration(60); easing.type: Easing.OutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: 6; duration: Style.duration(90); easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: -3; duration: Style.duration(80); easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: 0; duration: Style.duration(70); easing.type: Easing.OutQuad }
           }
 
           TextInput {
