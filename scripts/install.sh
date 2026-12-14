@@ -138,7 +138,8 @@ done
 [[ $known -eq 1 ]] || { fail "omarchy-shell did not pick up $PLUGIN_DIR; omarchy.lock is left as it was."; exit 1; }
 
 if jq -e --arg stock "$STOCK_ID" 'any(.[]; .id == $stock and .enabled == false)' <<<"$plugins" >/dev/null &&
-  ! jq -e --arg id "$PLUGIN_ID" '(.cloneSourceRestores // []) | index($id) != null'     "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json" >/dev/null 2>&1; then
+  ! jq -e --arg id "$PLUGIN_ID" '(.cloneSourceRestores // []) | index($id) != null' \
+    "$HOME/.config/omarchy/shell.json" >/dev/null 2>&1; then
   info "Restoring $STOCK_ID before registering its replacement..."
   omarchy-plugin-enable "$STOCK_ID"
 fi
