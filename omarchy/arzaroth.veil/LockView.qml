@@ -14,6 +14,8 @@ Item {
   property string backgroundPath: ""
   property string videoPosterPath: ""
   property int backgroundVersion: 0
+  property string backgroundVersionPrefix: "v"
+  property size wallpaperDecodeSize: Qt.size(0, 0)
   property bool fingerprintConfigured: false
   property bool fingerprintUnavailable: false
   property bool authenticatingPassword: false
@@ -161,26 +163,27 @@ Item {
     anchors.fill: parent
     color: Commons.Color.background
 
-    BackgroundMedia {
+    Image {
       id: wallpaper
       objectName: "lockWallpaper"
       anchors.fill: parent
-      path: root.loadBackground ? (root.video ? root.videoPosterPath : root.backgroundPath) : ""
-      version: root.backgroundVersion
-      // Decode only once sized, at the lock's own size: an unsized first
-      // request decoded the file at its native resolution, then again once
-      // sized. That size is what the lock service keeps decoded ahead of the
-      // lock, so the first frame has the wallpaper.
-      cached: true
-      constrainDecode: true
-      decodeSize: Qt.size(width, height)
+      readonly property string path: root.video ? root.videoPosterPath : root.backgroundPath
+      readonly property string query: root.backgroundVersion || root.backgroundVersionPrefix !== "v"
+        ? "?" + root.backgroundVersionPrefix + "=" + root.backgroundVersion : ""
+      sourceSize: root.wallpaperDecodeSize.width > 0 && root.wallpaperDecodeSize.height > 0
+        ? root.wallpaperDecodeSize : Qt.size(width, height)
+      source: root.loadBackground && path && !Util.isVideoPath(path) && sourceSize.width > 0 && sourceSize.height > 0
+        ? Util.fileUrl(path) + query : ""
+      fillMode: Image.PreserveAspectCrop
+      asynchronous: true
+      cache: true
     }
 
     MultiEffect {
       anchors.fill: wallpaper
       source: wallpaper
       autoPaddingEnabled: false
-      blurEnabled: root.loadBackground && wallpaper.ready
+      blurEnabled: root.loadBackground && wallpaper.status === Image.Ready
       blur: snapshot.available ? 1 : root.reveal
       blurMax: 128
       blurMultiplier: 1.25
