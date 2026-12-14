@@ -76,7 +76,7 @@ test("a second IPC lock cancels the fade until a new success", () => {
     lockRequested: true, passwordPamConfigured: true, sessionLock: { locked: true, secure: false },
     strandedLock: false, unlocking: false, unlockFadeTimer: timer, publishSessionLocked: vi.fn(),
     sessionLockStabilizeTimer: stopped, pendingSessionLockTimer: stopped, idleBlankTimer: stopped,
-    resetAuthenticationState: vi.fn(), startFingerprint: vi.fn(), armBlankTimer: vi.fn(),
+    resetAuthenticationState: vi.fn(), fingerprintConfigured: true, startFingerprint: vi.fn(), armBlankTimer: vi.fn(),
     noteSleepRequested: vi.fn(), runWake: vi.fn(), logEvent: vi.fn(),
   }, "currentlyLocked", "syncSessionLocked", "finishUnlock", "releaseLock", "cancelUnlock");
   const handler = qml.match(/function lock\(\): string \{([\s\S]*?)\n    \}/)[1];
@@ -106,7 +106,7 @@ test("lid wake notices sleep before the next tick and preserves the longer count
     lockRequested: true, fingerprintPaused: true, wakeProcess: { running: false },
     fingerprintResumeTimer: { lastTickMs: 1000, interval: 1000, running: true, stop() { this.running = false; } },
     resumeFingerprint: vi.fn(), nudgeFingerprint: vi.fn(),
-  }, "runWake", "armBlankTimer");
+  }, "pausedAcrossSleep", "runWake", "armBlankTimer");
   lock.runWake();
   expect(lock.wakeProcess.running).toBe(true);
   expect(lock.fingerprintResumeTimer.running).toBe(false);

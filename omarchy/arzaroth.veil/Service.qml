@@ -342,7 +342,8 @@ Item {
     resetAuthenticationState()
     unlocking = false
     armBlankTimer()
-    startFingerprint()
+    if (fingerprintConfigured) startFingerprint()
+    else refreshFingerprintStatus()
   }
 
   function captureSnapshots() {
@@ -395,9 +396,13 @@ Item {
     idleBlankTimer.restart()
   }
 
+  function pausedAcrossSleep() {
+    return lockRequested && fingerprintPaused && fingerprintResumeTimer.running
+      && FingerprintModel.spannedSleep(Date.now() - fingerprintResumeTimer.lastTickMs, fingerprintResumeTimer.interval)
+  }
+
   function runWake(delayMs) {
-    if (lockRequested && fingerprintPaused && fingerprintResumeTimer.running
-        && FingerprintModel.spannedSleep(Date.now() - fingerprintResumeTimer.lastTickMs, fingerprintResumeTimer.interval)) {
+    if (pausedAcrossSleep()) {
       fingerprintResumeTimer.stop()
       fingerprintSleptWhilePaused = true
       delayMs = Math.max(delayMs || 0, idleBlankTimer.resumeMs)
@@ -1093,8 +1098,12 @@ Item {
     function onScreensChanged() {
       var screens = root.realScreenCount()
       if (screens > root.knownScreenCount) {
-        root.resumeFingerprint()
-        if (root.lockRequested) root.armBlankTimer()
+        if (root.pausedAcrossSleep()) {
+          root.runWake()
+        } else {
+          root.resumeFingerprint()
+          if (root.lockRequested) root.armBlankTimer()
+        }
       }
       root.knownScreenCount = screens
       root.screensChangedAtMs = Date.now()
