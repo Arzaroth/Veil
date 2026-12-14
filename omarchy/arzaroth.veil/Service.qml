@@ -382,10 +382,13 @@ Item {
   function armBlankTimer(delayMs) {
     var now = Date.now()
     var targetMs = delayMs || idleBlankTimer.idleMs
-    if (idleBlankTimer.running && idleBlankTimer.armedAt > 0) {
-      var elapsedMs = now - idleBlankTimer.armedAt
-      if (elapsedMs > idleBlankTimer.interval + 2000) targetMs = Math.max(targetMs, idleBlankTimer.resumeMs)
-      else if (elapsedMs >= 0 && idleBlankTimer.interval - elapsedMs > targetMs) return
+    if (!idleBlankTimer.running) idleBlankTimer.resumeUntil = 0
+    var slept = idleBlankTimer.running && now - idleBlankTimer.armedAt > idleBlankTimer.interval + 2000
+    if (slept || delayMs === idleBlankTimer.resumeMs) idleBlankTimer.resumeUntil = now + idleBlankTimer.resumeMs
+    var graceMs = Math.min(idleBlankTimer.resumeMs, idleBlankTimer.resumeUntil - now)
+    if (graceMs > targetMs) {
+      if (idleBlankTimer.running && idleBlankTimer.armedAt + idleBlankTimer.interval === idleBlankTimer.resumeUntil) return
+      targetMs = graceMs
     }
     idleBlankTimer.interval = targetMs
     idleBlankTimer.armedAt = now
@@ -1022,6 +1025,7 @@ Item {
     interval: idleMs
     repeat: false
     property double armedAt: 0
+    property double resumeUntil: 0
     onTriggered: {
       // A countdown frozen by suspend fires right after resume, which would
       // blank the freshly woken unlock screen under the user. Wall-clock time
