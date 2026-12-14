@@ -337,6 +337,14 @@ Item {
     unlockFadeTimer.restart()
   }
 
+  function cancelUnlock() {
+    unlockFadeTimer.stop()
+    resetAuthenticationState()
+    unlocking = false
+    armBlankTimer()
+    startFingerprint()
+  }
+
   function captureSnapshots() {
     snapshotEpoch += 1
     snapshotFiles = ({})
@@ -1135,6 +1143,7 @@ Item {
     target: "lock"
 
     function lock(): string {
+      if (root.unlocking) root.cancelUnlock()
       if (!root.passwordPamConfigured) return "missing-pam"
       // omarchy-system-sleep-lock asks for the lock before every suspend.
       if (root.currentlyLocked()) root.noteSleepRequested()
