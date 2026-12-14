@@ -45,8 +45,8 @@ check "validate, enable Veil, then disable the stock lock, then restart" "$(call
 : >"$log"
 VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" "$install" >/dev/null 2>&1
 check "a stock lock that will not disable fails the install" "$?" "1"
-check "and Veil is disabled again so one lock runs" "$(calls)" \
-  "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;omarchy-plugin-disable arzaroth.veil;"
+check "and the stock lock is restored before disabling Veil" "$(calls)" \
+  "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;omarchy-plugin-enable omarchy.lock;omarchy-plugin-disable arzaroth.veil;"
 
 : >"$log"
 "$install" --uninstall --no-restart >/dev/null 2>&1

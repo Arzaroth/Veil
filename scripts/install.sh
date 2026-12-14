@@ -140,8 +140,12 @@ info "Enabling $PLUGIN_ID..."
 omarchy-plugin-enable "$PLUGIN_ID"
 
 if ! omarchy-plugin-disable "$STOCK_ID"; then
-  fail "Could not disable $STOCK_ID; disabling $PLUGIN_ID again so only one lock service runs."
-  omarchy-plugin-disable "$PLUGIN_ID" || true
+  fail "Could not confirm $STOCK_ID is disabled. Restoring the stock lock."
+  if omarchy-plugin-enable "$STOCK_ID"; then
+    omarchy-plugin-disable "$PLUGIN_ID" || warn "Could not disable $PLUGIN_ID."
+  else
+    fail "Could not restore $STOCK_ID. Leaving $PLUGIN_ID enabled."
+  fi
   exit 1
 fi
 
