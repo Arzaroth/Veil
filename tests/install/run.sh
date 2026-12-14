@@ -20,7 +20,7 @@ for tool in omarchy-shell omarchy-plugin-validate omarchy-plugin-enable omarchy-
   cat >"$work/bin/$tool" <<FAKE
 #!/usr/bin/env bash
 echo "$tool \$*" >>"$log"
-[[ "$tool \$*" == "\${VEIL_FAIL_CALL:-}" ]] && exit 1
+[[ "$tool \$*" == "\${VEIL_FAIL_CALL:-}" || "$tool \$*" == "\${VEIL_SECOND_FAIL_CALL:-}" ]] && exit 1
 exit 0
 FAKE
   chmod +x "$work/bin/$tool"
@@ -47,6 +47,12 @@ VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" "$install" >/dev/null 2>&1
 check "a stock lock that will not disable fails the install" "$?" "1"
 check "and the stock lock is restored before disabling Veil" "$(calls)" \
   "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;omarchy-plugin-enable omarchy.lock;omarchy-plugin-disable arzaroth.veil;"
+
+: >"$log"
+VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" VEIL_SECOND_FAIL_CALL="omarchy-plugin-enable omarchy.lock" "$install" >/dev/null 2>&1
+check "a failed restore is reported" "$?" "1"
+check "a failed restore leaves the clone enabled" "$(calls)" \
+  "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;omarchy-plugin-enable omarchy.lock;"
 
 : >"$log"
 "$install" --uninstall --no-restart >/dev/null 2>&1

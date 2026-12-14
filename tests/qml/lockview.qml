@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons
 import Quickshell.Services.UPower
 import "../../omarchy/arzaroth.veil" as Veil
 import "../../omarchy/arzaroth.veil/Model.mjs" as Model
@@ -24,18 +25,49 @@ Item {
         id: view
         anchors.fill: parent
         presented: false
+        failedAttempts: 1
+        logoPath: Qt.resolvedUrl("fixtures/still.ppm").toString().replace(/^file:\/\//, "")
+        backgroundPath: logoPath
+        backgroundVersionPrefix: "lockv"
         lockedAtMs: Date.now() - 3 * 60000
         brandingPath: Qt.resolvedUrl("fixtures/branding.txt").toString().replace(/^file:\/\//, "")
     }
 
     Component.onCompleted: check.run([
-        { run: function () {
+        { after: 80, run: function () {
+            const field = find(view, "passwordField")
+            const wallpaper = find(view, "lockWallpaper")
+            check.equal("a restored failure starts centered", field.transform[0].x, 0)
+            check.equal("private preload key even at version zero", wallpaper.source.toString(), Qt.resolvedUrl("fixtures/still.ppm").toString() + "?lockv=0")
+            view.wallpaperDecodeSize = Qt.size(320, 160)
+            view.backgroundVersionPrefix = "v"
+            check.equal("desktop version zero uses the bare path", wallpaper.source.toString(), Qt.resolvedUrl("fixtures/still.ppm").toString())
+            view.backgroundVersion = 2
+            check.ok("desktop cache key", wallpaper.source.toString().endsWith("?v=2"))
+            view.failedAttempts = 2
+        } },
+        { after: 60, run: function () {
+            const field = find(view, "passwordField")
+            check.ok("a new failure shakes the field", field.transform[0].x !== 0)
+            view.failedAttempts = 0
+            check.equal("reset centers the field immediately", field.transform[0].x, 0)
+            Style.reduceMotion = true
+            view.failedAttempts = 1
+        } },
+        { after: 60, run: function () {
+            check.equal("reduced motion keeps the field still", find(view, "passwordField").transform[0].x, 0)
+            Style.reduceMotion = false
+            view.failedAttempts = 0
             check.equal("the name is the capitalized login", view.displayName, "Arzaroth")
             check.equal("the info line has the battery and the lock time", view.infoText, "󰁹 80%   ·   locked 3m")
             check.equal("nothing is revealed before the compositor shows the lock", view.reveal, 0)
             check.equal("no snapshot without a capture", view.snapshotPath, "")
         } },
         { after: 600, run: function () {
+            const wallpaper = find(view, "lockWallpaper")
+            check.equal("the still is decoded", wallpaper.status, Image.Ready)
+            check.equal("the desktop decode width is reused", wallpaper.sourceSize.width, 320)
+            check.equal("the desktop decode height is reused", wallpaper.sourceSize.height, 160)
             check.equal("the branding art is read and its trailing blank lines trimmed", view.brandingArt, "  ⣿⣿\n ⣿⣿⣿")
             check.equal("the art is shown", find(view, "brandingArt").visible, true)
             check.equal("and the wordmark is not", find(view, "brandingWordmark").visible, false)

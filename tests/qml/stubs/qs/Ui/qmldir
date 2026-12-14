@@ -1,3 +1,2 @@
 module qs.Ui
-BackgroundMedia 1.0 BackgroundMedia.qml
 BorderSurface 1.0 BorderSurface.qml
