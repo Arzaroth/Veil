@@ -13,7 +13,7 @@ mkdir -p "$work/bin" "$work/home"
 log="$work/calls"
 cat >"$work/bin/omarchy-plugin-list" <<FAKE
 #!/usr/bin/env bash
-[[ -f "$work/home/.config/omarchy/plugins/arzaroth.veil/manifest.json" && -z "\${VEIL_NEVER_KNOWN:-}" ]] && echo '[{"id": "arzaroth.veil", "enabled": false}]' || echo '[]'
+[[ -f "$work/home/.config/omarchy/plugins/arzaroth.veil/manifest.json" && -z "\${VEIL_NEVER_KNOWN:-}" ]] && echo '[{"id": "arzaroth.veil", "clonedFrom": "omarchy.lock", "enabled": false}]' || echo '[]'
 FAKE
 chmod +x "$work/bin/omarchy-plugin-list"
 for tool in omarchy-shell omarchy-plugin-validate omarchy-plugin-enable omarchy-plugin-disable omarchy-restart-shell; do
