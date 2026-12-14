@@ -13,7 +13,9 @@ What each monitor shows while locked, top to bottom:
 - **Name** (`display_name`). Unset, the GECOS full name (`getent passwd`,
   `Model.gecosName`, `&` is the login), else the login capitalized.
 - **Password field**, upstream's, with the fingerprint icon when a finger is
-  enrolled. A wrong password shakes it and shows upstream's message.
+  enrolled. A wrong password shows upstream's message. The field shakes
+  once unless reduced motion is enabled. Recreating the view after a failed
+  attempt leaves it centered.
 - **Info line**: the battery (charging icon when plugged in) and, after a
   minute, how long the screen has been locked (`locked 14m`, `locked 1h 05m`).
   Parts without data are left out.

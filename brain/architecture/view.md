@@ -4,7 +4,9 @@
 
 ## Layers, bottom to top
 
-1. The wallpaper (`BackgroundMedia`) under a `MultiEffect` blur. Without a
+1. The wallpaper in a cached `Image` under a `MultiEffect` blur. The image
+   uses the service's decode size and cache key directly so the lock works
+   on Omarchy 4.5, where `BackgroundMedia` lacks `versionPrefix`. Without a
    snapshot the blur follows `reveal`; with one it is fully blurred from the
    start.
 2. The snapshot, if any: an `Image` under its own blur that sharpens as
@@ -37,7 +39,8 @@ hold). `started` turns true just after creation. See
   updates the lock.
 
 The password field (`TextInput` in a `BorderSurface`), its focus handling and
-the fingerprint icon are upstream's; Veil adds the shake on `failedAttempts`.
+the fingerprint icon follow upstream. Veil keeps its own shake timing and
+respects `Style.reduceMotion`.
 
 ## Sources
 

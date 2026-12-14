@@ -17,6 +17,27 @@ the machine without a lock", "The snapshot is private").
    over and a real screen exists. `secure` follows when Hyprland shows the
    surfaces; each `LockView` gets `presented: sessionLock.secure`.
 
+The shell recognizes Veil as a clone of `omarchy.lock`. When the shell
+supplies `publishSessionLocked`, `syncSessionLocked()` reports a request,
+a compositor lock or a stranded lock. The 450 ms fade holds the session lock.
+`releaseLock()` publishes again after releasing it. Another IPC lock request
+during the fade calls `cancelUnlock()`, stops the timer and resets authentication
+on the existing surface without taking new snapshots. If fingerprint enrollment
+is unknown, the service probes again. A stranded lock stays published while
+PAM availability is rechecked and until the new request takes over or the
+compositor probe clears it.
+
+## Wallpaper
+
+`lockWallpaperRequest()` uses the desktop still's version and decode size
+when the background service confirms a matching output, path and signature
+(mtime with fractional seconds, size and inode). While unlocked, an in-flight
+desktop decode can defer the preload. An active lock never waits for it.
+
+The scoped plugin API currently limits service lookup to the plugin itself.
+When no desktop entry is available, a hidden image preloads the wallpaper or
+video poster at the output's logical size using a separate `?lockv=` cache key.
+
 ## Snapshots
 
 - `captureSnapshots()` bumps `snapshotEpoch`, clears `snapshotFiles`, and runs
@@ -32,7 +53,10 @@ the machine without a lock", "The snapshot is private").
 
 ## Unlock
 
-Upstream's PAM flows decide. On `PamResult.Success` (password or fingerprint)
+A password error and completion can both fire. Only the first callback for
+an active attempt settles it and clears the pending password. A callback
+after dismissal cannot increment the failure count or start the fade.
+On `PamResult.Success` (password or fingerprint)
 `finishUnlock()` sets `unlocking` and starts `unlockFadeTimer`
 (`Model.UNLOCK_FADE_MS`, 450 ms); input is off meanwhile. `releaseLock()` is
 upstream's unlock: it clears the request, stops the timers and sets
@@ -55,8 +79,13 @@ lock surfaces' views and the preview get `settings`. See
 
 ## Blanking
 
-`idleBlankTimer.idleMs` is `settings.blankAfterMs`, 30 s by default (upstream 5 s): without input for that long
-the displays go off. `resumeMs` (15 s after a resume) is upstream's.
+`idleBlankTimer.idleMs` follows `settings.blankAfterMs` (30 s by default).
+`lockIdleMonitor` covers media keys that never reach the lock surface. It
+leaves active password checks and pending countdowns alone. The sleep watch,
+a returning monitor after sleep and the lid helper's `lock wake` IPC both call `runWake()`. The first to notice
+sleep restores the fingerprint retry grace and requests a 15 s countdown.
+The timer tracks that deadline in `resumeUntil`. A subsequent wake uses the
+longer of the remaining grace period and the current configured delay.
 
 ## Sources
 

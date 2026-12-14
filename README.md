@@ -18,12 +18,14 @@ reverse. Password and fingerprint checks are Omarchy's own, unchanged.
   a quiet line with the battery and how long the screen has been locked, and
   the braille art from `~/.config/omarchy/branding/about.txt` (the one
   fastfetch shows) at the bottom, in your theme's colours.
-- **Wrong password**: a short shake of the field.
+- **Wrong password** gives a short shake of the field unless reduced motion is enabled.
 - **Unlock**: the blur clears back to your windows before the live desktop
-  takes over.
+  takes over. A new lock request during the fade keeps the session locked.
 - **Faster to lock**: 150 ms between the request and the lock instead of
   500 ms, unless monitors are being plugged or unplugged.
-- **Stays lit longer**: 30 s before the screens blank, instead of 5 s.
+- **Blanking** defaults to 30 s, including after a media key wakes the screen.
+  Opening the lid or resuming from sleep wakes the display and resumes
+  fingerprint checks. Lid wake requires Omarchy to send `omarchy-shell lock wake`.
 
 ## Install
 

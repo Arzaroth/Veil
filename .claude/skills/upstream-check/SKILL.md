@@ -19,7 +19,7 @@ them are Veil's to carry. Nothing tells us when they land except this check.
 
 Also watch omarchy-shell's plugin API (`shell/` outside `plugins/lock`):
 `qs.Commons` (`Style`, `Color.lock`, `I18n`, `Util`, `Border`) and `qs.Ui`
-(`BackgroundMedia`, `BorderSurface`) are imported by `LockView.qml` and
+(`BorderSurface`) are imported by `LockView.qml` and
 stubbed in `tests/qml/stubs/`; a renamed property there breaks the view and
 the stub has to follow.
 

@@ -14,6 +14,8 @@ Item {
   property string backgroundPath: ""
   property string videoPosterPath: ""
   property int backgroundVersion: 0
+  property string backgroundVersionPrefix: "v"
+  property size wallpaperDecodeSize: Qt.size(0, 0)
   property bool fingerprintConfigured: false
   property bool fingerprintUnavailable: false
   property bool authenticatingPassword: false
@@ -126,7 +128,13 @@ Item {
     if (inputEnabled) Qt.callLater(forcePasswordFocus)
   }
   onFailedAttemptsChanged: {
-    if (failedAttempts > 0) shake.restart()
+    if (!started) return
+    if (failedAttempts > 0 && !Style.reduceMotion) {
+      shake.restart()
+    } else {
+      shake.stop()
+      shakeOffset.x = 0
+    }
   }
 
   // A VT switch, which the NVIDIA driver forces around every suspend, takes the
@@ -161,26 +169,28 @@ Item {
     anchors.fill: parent
     color: Commons.Color.background
 
-    BackgroundMedia {
+    Image {
       id: wallpaper
       objectName: "lockWallpaper"
       anchors.fill: parent
-      path: root.loadBackground ? (root.video ? root.videoPosterPath : root.backgroundPath) : ""
-      version: root.backgroundVersion
-      // Decode only once sized, at the lock's own size: an unsized first
-      // request decoded the file at its native resolution, then again once
-      // sized. That size is what the lock service keeps decoded ahead of the
-      // lock, so the first frame has the wallpaper.
-      cached: true
-      constrainDecode: true
-      decodeSize: Qt.size(width, height)
+      readonly property string path: root.video ? root.videoPosterPath : root.backgroundPath
+      readonly property string query: root.backgroundVersion || root.backgroundVersionPrefix !== "v"
+        ? "?" + root.backgroundVersionPrefix + "=" + root.backgroundVersion : ""
+      readonly property size decodeSize: root.wallpaperDecodeSize.width > 0 && root.wallpaperDecodeSize.height > 0
+        ? root.wallpaperDecodeSize : Qt.size(width, height)
+      sourceSize: decodeSize
+      source: root.loadBackground && path && !Util.isVideoPath(path) && decodeSize.width > 0 && decodeSize.height > 0
+        ? Util.fileUrl(path) + query : ""
+      fillMode: Image.PreserveAspectCrop
+      asynchronous: true
+      cache: true
     }
 
     MultiEffect {
       anchors.fill: wallpaper
       source: wallpaper
       autoPaddingEnabled: false
-      blurEnabled: root.loadBackground && wallpaper.ready
+      blurEnabled: root.loadBackground && wallpaper.status === Image.Ready
       blur: snapshot.available ? 1 : root.reveal
       blurMax: 128
       blurMultiplier: 1.25
@@ -278,6 +288,7 @@ Item {
 
         BorderSurface {
           id: inputField
+          objectName: "passwordField"
           anchors.horizontalCenter: parent.horizontalCenter
           width: root.fieldWidth
           height: root.fieldHeight
@@ -289,10 +300,10 @@ Item {
 
           SequentialAnimation {
             id: shake
-            NumberAnimation { target: shakeOffset; property: "x"; to: -7; duration: 60; easing.type: Easing.OutQuad }
-            NumberAnimation { target: shakeOffset; property: "x"; to: 6; duration: 90; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeOffset; property: "x"; to: -3; duration: 80; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeOffset; property: "x"; to: 0; duration: 70; easing.type: Easing.OutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: -7; duration: Style.duration(60); easing.type: Easing.OutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: 6; duration: Style.duration(90); easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: -3; duration: Style.duration(80); easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeOffset; property: "x"; to: 0; duration: Style.duration(70); easing.type: Easing.OutQuad }
           }
 
           TextInput {

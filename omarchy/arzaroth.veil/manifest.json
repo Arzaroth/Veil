@@ -7,6 +7,7 @@
   "license": "MIT",
   "description": "A calm lock screen for Omarchy: your windows blur into the wallpaper on lock, a clock, your name, battery and branding art while locked, and the same fade in reverse on unlock. Password and fingerprint checks are Omarchy's own.",
   "omarchy": {
+    "clonedFrom": "omarchy.lock",
     "capabilities": [
       "authentication"
     ]

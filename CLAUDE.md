@@ -22,19 +22,22 @@ fingerprint retry model in `FingerprintModel.js` stay as upstream wrote them.
   starts after authentication has succeeded, never before.
 - While `unlocking`, input is off (`inputEnabled: lockRequested && !unlocking`)
   and a second success is ignored. A lock request during the fade
-  (`beginLock`) stops the timer and clears `unlocking`, so the screen stays
-  locked.
+  (`lock` IPC) calls `cancelUnlock()` to stop the timer and restart authentication
+  on the existing lock. See `tests/js/service.test.mjs`.
 - A change that touches a `PamContext`, `lockRequested`, `sessionLock.locked`
   or `beginLock`'s guards is reviewed against upstream's file first
   (`.claude/skills/upstream-check`).
 
 ## Never leave the machine without a lock
 
-- `scripts/install.sh` enables `arzaroth.veil` before it disables
-  `omarchy.lock`, and disables Veil again if the stock lock will not turn off,
-  so a half-done install leaves exactly one lock service. `--uninstall`
-  enables the stock lock before it removes Veil. `tests/install/run.sh` asserts
-  the call order.
+- Keep `omarchy.clonedFrom` set to `omarchy.lock` in the manifest. The shell
+  uses it to assign authentication capabilities and to accept lock state from
+  Veil. Publish the release in `releaseLock()` after the fade.
+  `tests/js/manifest.test.mjs` and `tests/js/service.test.mjs` cover these paths.
+- Enabling a clone can disable the stock lock automatically. On rollback and
+  uninstall, `scripts/install.sh` must enable the stock lock before disabling
+  Veil. If restoration fails, leave Veil enabled. `tests/install/run.sh`
+  asserts the call order.
 - The pre-lock wait (`sessionLockStabilizeTimer`) is `Model.STABILIZE_MS`
   (150 ms) on stable screens, and upstream's 500 ms
   (`Model.HOTPLUG_STABILIZE_MS`) when a monitor changed in the last
