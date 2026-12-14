@@ -22,6 +22,17 @@ for tool in omarchy-shell omarchy-plugin-validate omarchy-plugin-enable omarchy-
 #!/usr/bin/env bash
 echo "$tool \$*" >>"$log"
 [[ "$tool \$*" == "\${VEIL_FAIL_CALL:-}" || "$tool \$*" == "\${VEIL_SECOND_FAIL_CALL:-}" ]] && exit 1
+if [[ -n "\${VEIL_TRACK_RESTORE:-}" ]]; then
+  config="$work/home/.config/omarchy/shell.json"
+  case "$tool \$*" in
+    "omarchy-plugin-enable omarchy.lock")
+      echo '{}' >"\$config" ;;
+    "omarchy-plugin-enable arzaroth.veil")
+      jq 'if (.disabledPlugins // [] | index("omarchy.lock")) == null then .cloneSourceRestores = ["arzaroth.veil"] else . end | .disabledPlugins = ["omarchy.lock"]' "\$config" >"\$config.tmp" && mv "\$config.tmp" "\$config" ;;
+    "omarchy-plugin-disable arzaroth.veil")
+      if jq -e '.cloneSourceRestores == ["arzaroth.veil"]' "\$config" >/dev/null; then echo '{}' >"\$config"; fi ;;
+  esac
+fi
 exit 0
 FAKE
   chmod +x "$work/bin/$tool"
@@ -83,15 +94,24 @@ check "the old lock stays enabled until the registry refreshes" "$(calls)" \
 
 : >"$log"
 legacy='[{"id":"arzaroth.veil","enabled":true,"clonedFrom":"omarchy.lock"},{"id":"omarchy.lock","enabled":false}]'
+config="$HOME/.config/omarchy/shell.json"
+echo '{"disabledPlugins":["omarchy.lock"]}' >"$config"
+export VEIL_TRACK_RESTORE=1
 VEIL_PLUGIN_STATE="$legacy" "$install" --no-restart >/dev/null
+check "upgrade succeeds" "$?" "0"
 check "upgrade enables the source before the clone so native disable can restore it" "$(calls)" \
   "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable omarchy.lock;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;"
 
 : >"$log"
-echo '{"cloneSourceRestores":["arzaroth.veil"]}' >"$HOME/.config/omarchy/shell.json"
+check "the registry recorded the source" "$(jq -r '.cloneSourceRestores[0]' "$config")" "arzaroth.veil"
 VEIL_PLUGIN_STATE="$legacy" "$install" --no-restart >/dev/null
+check "repeat upgrade succeeds" "$?" "0"
 check "repeat upgrade keeps an existing restore record" "$(calls)" \
   "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;"
+
+omarchy-plugin-disable arzaroth.veil
+check "native disable restores the stock lock" "$(jq -r '(.disabledPlugins // []) | index("omarchy.lock")' "$config")" "null"
+unset VEIL_TRACK_RESTORE
 
 version="$(jq -r .version "$repo/package.json")"
 srv="$work/srv"

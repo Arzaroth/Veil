@@ -6,12 +6,20 @@ import { expect, test, vi } from "vitest";
 const qml = readFileSync(new URL("../../omarchy/arzaroth.veil/Service.qml", import.meta.url), "utf8");
 const FingerprintModel = createRequire(import.meta.url)("../../omarchy/arzaroth.veil/FingerprintModel.js");
 
+function extract(pattern) {
+  const match = qml.match(pattern);
+  expect(match, "Missing QML block: " + pattern).not.toBeNull();
+  return match[1];
+}
+
 function service(state, ...names) {
   state.root = state;
   for (const name of names) {
     const start = qml.indexOf("  function " + name + "(");
     expect(start, name).toBeGreaterThan(-1);
-    runInNewContext(qml.slice(start, qml.indexOf("\n  }", start) + 4), state);
+    const end = qml.indexOf("\n  }", start);
+    expect(end, "Closing brace of " + name).toBeGreaterThan(start);
+    runInNewContext(qml.slice(start, end + 4), state);
   }
   return state;
 }
@@ -22,10 +30,12 @@ function passwordAttempt(lockRequested = true) {
     failedAttempts: 0, finishUnlock: vi.fn(), runWake: vi.fn(),
     PamResult: { Success: 0 }, I18n: { t: () => ({ arg: String }), formatNumber: String },
   }, "handlePasswordFailure");
-  const pam = qml.match(/PamContext \{\s*id: passwordPam[\s\S]*?\n  \}/)[0];
+  const pam = extract(/(PamContext \{\s*id: passwordPam[\s\S]*?\n  \})/);
   for (const [, name, handler] of pam.matchAll(/(onError|onCompleted): (function[\s\S]*?\n    \})/g)) {
     state[name] = runInNewContext("(" + handler + ")", state);
   }
+  expect(state.onError).toBeTypeOf("function");
+  expect(state.onCompleted).toBeTypeOf("function");
   return state;
 }
 
@@ -79,7 +89,7 @@ test("a second IPC lock cancels the fade until a new success", () => {
     resetAuthenticationState: vi.fn(), fingerprintConfigured: true, startFingerprint: vi.fn(), armBlankTimer: vi.fn(),
     noteSleepRequested: vi.fn(), runWake: vi.fn(), logEvent: vi.fn(),
   }, "currentlyLocked", "syncSessionLocked", "finishUnlock", "releaseLock", "cancelUnlock");
-  const handler = qml.match(/function lock\(\): string \{([\s\S]*?)\n    \}/)[1];
+  const handler = extract(/function lock\(\): string \{([\s\S]*?)\n    \}/);
   const request = runInNewContext("(function () {" + handler + "})", { root: lock });
   lock.finishUnlock();
   expect(timer.running).toBe(true);
@@ -153,7 +163,7 @@ test("only a ready desktop still can replace the per-output preload during a loc
 test("idle after a media key only blanks an idle lock without a pending countdown", () => {
   const state = { lockRequested: true, authenticatingPassword: false, runBlank: vi.fn() };
   const ctx = { isIdle: true, root: state, idleBlankTimer: { running: true } };
-  const handler = qml.match(/onIsIdleChanged: \{([\s\S]*?)\n    \}/)[1];
+  const handler = extract(/onIsIdleChanged: \{([\s\S]*?)\n    \}/);
   const idle = () => runInNewContext(handler, ctx);
   idle();
   ctx.idleBlankTimer.running = false;
@@ -170,11 +180,65 @@ test("idle after a media key only blanks an idle lock without a pending countdow
 
 test("lock wake lets the lid helper handle an unlocked session", () => {
   const root = { currentlyLocked: () => false, runWake: vi.fn() };
-  const handler = qml.match(/function wake\(\): string \{([\s\S]*?)\n    \}/)[1];
+  const handler = extract(/function wake\(\): string \{([\s\S]*?)\n    \}/);
   const wake = runInNewContext("(function () {" + handler + "})", { root });
   expect(wake()).toBe("unlocked");
   expect(root.runWake).not.toHaveBeenCalled();
   root.currentlyLocked = () => true;
   expect(wake()).toBe("ok");
   expect(root.runWake).toHaveBeenCalledOnce();
+});
+
+test("the stranded lock stays published until the new request owns it", () => {
+  const lock = service({
+    sessionLock: { locked: false, secure: false }, lockRequested: false, passwordPamConfigured: true,
+    publishSessionLocked: vi.fn(), logEvent: vi.fn(), unlockFadeTimer: { stop: vi.fn() },
+    resetAuthenticationState: vi.fn(), captureSnapshots: vi.fn(), armBlankTimer: vi.fn(),
+    queueSessionLock: vi.fn(), Qt: { callLater: vi.fn() },
+    strandedLockRetryTimer: { rearm: vi.fn() }, checkStrandedLock: vi.fn(),
+  }, "currentlyLocked", "syncSessionLocked", "recoverStrandedLock", "beginLock");
+  let stranded = true;
+  Object.defineProperty(lock, "strandedLock", {
+    get: () => stranded,
+    set(value) { stranded = value; lock.syncSessionLocked(); },
+  });
+  const recheck = extract(/onPasswordPamConfiguredChanged: \{([\s\S]*?)\n  \}/);
+  runInNewContext("(function () {" + recheck + "})()", lock);
+  expect(lock.checkStrandedLock).toHaveBeenCalledOnce();
+  expect(lock.strandedLock).toBe(true);
+  lock.recoverStrandedLock();
+  expect(lock.lockRequested).toBe(true);
+  expect(lock.strandedLock).toBe(false);
+  expect(lock.publishSessionLocked.mock.calls).toEqual([[true]]);
+});
+
+test("relocking restarts an unresolved fingerprint enrollment probe", () => {
+  const timer = { stop: vi.fn() };
+  const lock = service({
+    unlockFadeTimer: timer, fingerprintRecheckTimer: { running: true, stop() { this.running = false; } },
+    fingerprintRetryTimer: timer, fingerprintReachTimer: timer, fingerprintResumeTimer: timer,
+    passwordPam: { active: false }, fingerprintPam: { active: false },
+    armBlankTimer: vi.fn(), fingerprintConfigured: false, fingerprintCheckProc: { running: false },
+  }, "resetAuthenticationState", "cancelUnlock", "refreshFingerprintStatus");
+  lock.cancelUnlock();
+  expect(lock.fingerprintRecheckTimer.running).toBe(false);
+  expect(lock.fingerprintCheckProc.running).toBe(true);
+});
+
+test("a returning screen before lid wake recovers the reader and the resume deadline", () => {
+  const lock = service({
+    knownScreenCount: 0, realScreenCount: () => 1, lockRequested: true, FingerprintModel,
+    fingerprintPaused: true, fingerprintConfigured: true, fingerprintUnreachedStreak: 3, fingerprintResumedAtMs: 0, fingerprintAuthenticating: false,
+    fingerprintRetryTimer: { restart: vi.fn() }, fingerprintRetryDueMs: Date.now() + 40000,
+    fingerprintResumeTimer: { running: true, interval: 1000, lastTickMs: Date.now() - 60000, stop() { this.running = false; } },
+    idleBlankTimer: { idleMs: 5000, resumeMs: 15000, restart: vi.fn() }, wakeProcess: { running: false },
+    nudgeFingerprint: vi.fn(), logEvent: vi.fn(), sessionLockStabilizeTimer: { running: false },
+    requestSessionLock: vi.fn(), checkStrandedLock: vi.fn(), strandedLockRetryTimer: { rearm: vi.fn() },
+  }, "pausedAcrossSleep", "runWake", "armBlankTimer", "resumeFingerprint", "noteFingerprintResumed");
+  runInNewContext(extract(/function onScreensChanged\(\) \{([\s\S]*?)\n    \}/), lock);
+  expect(lock.fingerprintPaused).toBe(false);
+  expect(lock.fingerprintUnreachedStreak).toBe(0);
+  expect(lock.fingerprintRetryTimer.interval).toBe(FingerprintModel.MATCH_RETRY_MS);
+  expect(lock.idleBlankTimer.interval).toBe(15000);
+  expect(lock.wakeProcess.running).toBe(true);
 });
