@@ -18,8 +18,9 @@ independently approved Git objects and file modes. A missing status leaves the
 policy unverified. For an intentional change, review the shared template and
 update the private pins before publishing the branch.
 
-The [QML check](../scripts/lint-qml.sh) requires a Qt 6 qmllint that reports
-`[syntax]` on a malformed fixture. Set `QMLLINT` to select the binary. The
+The [QML check](../scripts/lint-qml.sh) uses a [Python reader](../scripts/qml_diagnostics.py)
+for Qt 6 JSON diagnostics. It requires the `syntax` category on a malformed
+fixture. The reader checks stderr separately and ignores echoed QML source. Set `QMLLINT` to select the binary. The
 [lint tests](../tests/qml/lint.sh) cover unsupported tools, missing input,
 file access errors mixed with import warnings and broken QML. Categorized
 module import warnings are allowed when shell dependencies are missing.
