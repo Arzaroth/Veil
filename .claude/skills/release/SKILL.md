@@ -47,13 +47,14 @@ open a fresh empty `## [Unreleased]` above it.
 
 ## 4. Gate
 
-The `feature-treatment` gate (section 5), all green, plus a live
-`scripts/install.sh` and one lock and unlock.
+Run `mise run check`, then verify a live `scripts/install.sh` and one lock
+and unlock. Run the full gate on the release commit before tagging.
 
 ## 5. Commit, tag, push
 
 ```bash
 git commit -am "[master] chore(release): x.y.z" -m "<two or three lines on the theme>"
+BASE_REF=origin/master mise run gate || exit 1
 git tag -a vx.y.z -m vx.y.z
 git push origin master --follow-tags
 ```

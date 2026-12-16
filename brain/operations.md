@@ -7,7 +7,12 @@ during development and `BASE_REF=origin/master mise run gate` on committed work.
 The gate combines [.repo/lint](../.repo/lint), [.repo/test](../.repo/test),
 the [contract map](impact.json) and the security scan. GitHub checks new findings
 on pull requests. The weekly audit checks the full history and dependency tree.
-Use `mise run audit` to reproduce it locally.
+Use `mise run audit` to reproduce it locally. The gate and audit require full
+Git history. In a shallow clone, run `git fetch --unshallow` first.
+
+The local gate runs Vitest once through [the coverage check](../scripts/coverage.sh).
+It fails on a test failure or line coverage below 98%. CI runs the unit and
+coverage jobs separately.
 
 | CI job (`.github/workflows/ci.yml`) | What it runs |
 |---|---|
@@ -30,7 +35,7 @@ Lock events are logged as `omarchy lock <time> <event>` in
 ## Releasing
 
 The `release` skill: bump `package.json` and `manifest.json`, close the
-changelog section, tag `vX.Y.Z`, push to Forgejo. The mirror carries the tag to
+changelog section, gate the release commit, tag `vX.Y.Z`, then push to Forgejo. The mirror carries the tag to
 GitHub, where `.github/workflows/release.yml` packages and publishes the
 release (see [architecture/distribution.md](architecture/distribution.md)).
 

@@ -46,7 +46,7 @@ For each upstream change:
    `[<branch>] fix(upstream): <upstream subject> (omarchy <sha>)`.
 3. Check the hooks still hold: `AGENTS.md` "The password path is Omarchy's"
    and the pre-lock wait.
-4. Run the gate and a live lock (see `feature-treatment` section 5).
+4. Run `BASE_REF=origin/master mise run gate` on committed changes and verify a live lock.
 
 Then hand the branch to `feature-treatment`.
 
