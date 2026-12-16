@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-shopt -s globstar nullglob
 pnpm typecheck
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 pnpm exec tsc -p tsconfig.json --outDir "$build"
 diff -u omarchy/arzaroth.veil/Model.mjs "$build/Model.mjs"
-shellcheck omarchy/arzaroth.veil/bin/snapshot omarchy/arzaroth.veil/poster.sh scripts/*.sh tests/**/*.sh
+scripts/lint-shell.sh
 scripts/lint-qml.sh
