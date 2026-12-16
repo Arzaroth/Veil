@@ -28,7 +28,7 @@ else
 fi
 exit 1
 STUB
-for failure in 'Failed to open file' 'Cannot read file Test.qml' 'Test.qml: Permission denied'; do
+for failure in '[syntax]' 'Failed to open file' 'Cannot read file Test.qml' 'Test.qml: Permission denied'; do
     if FAILURE="$failure" QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
     grep -Fq "$failure" error
 done
