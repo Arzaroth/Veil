@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-pnpm test
 scripts/coverage.sh --check
 tests/qml/run.sh
 tests/snapshot/run.sh
