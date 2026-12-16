@@ -22,16 +22,32 @@ cat >qmllint <<'STUB'
 if [[ $1 == */Invalid.qml ]]; then
     echo '[syntax]'
 else
-    echo 'Warning: module unavailable [import]'
+    if [[ -n ${BEFORE:-} ]]; then echo "$BEFORE"; fi
+    echo "${WARNING:-Warning: module unavailable [import]}"
     if [[ -n ${FAILURE:-} ]]; then echo "$FAILURE"; fi
     printf '%s\n' "$#" >>calls
 fi
-exit 1
+exit "${STATUS:-1}"
 STUB
 for failure in '[syntax]' 'Failed to open file' 'Cannot read file Test.qml' 'Test.qml: Permission denied'; do
     if FAILURE="$failure" QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
     grep -Fq "$failure" error
 done
+fatal='qmllint: Fatal: parser initialization failed'
+for code in 0 1; do
+    if BEFORE="$fatal" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+    grep -Fq "$fatal" error
+    if FAILURE="$fatal" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+    grep -Fq "$fatal" error
+    WARNING='Warning: Failed to load module Quickshell [import]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
+    WARNING='Warning: Test.qml:2:1: Failed to load module Quickshell [import]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
+    FAILURE='Item {} // [syntax]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
+    if WARNING='Warning: Failed to load file Test.qml [import]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+done
+ln -s missing omarchy/Missing.qml
+if QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+grep -Fq 'Cannot read QML file omarchy/Missing.qml' error
+rm omarchy/Missing.qml
 cp omarchy/Test.qml omarchy/Other.qml
 : >calls
 QMLLINT="$tmp/qmllint" "$lint"
