@@ -20,7 +20,8 @@ update the private pins before publishing the branch.
 
 The [QML check](../scripts/lint-qml.sh) requires a Qt 6 qmllint that reports
 `[syntax]` on a malformed fixture. Set `QMLLINT` to select the binary. The
-[lint tests](../tests/qml/lint.sh) cover unsupported tools and broken QML.
+[lint tests](../tests/qml/lint.sh) cover unsupported tools, missing input,
+file-open errors mixed with import warnings and broken QML.
 
 The local gate runs Vitest once through [the coverage check](../scripts/coverage.sh).
 It fails on a test failure or line coverage below 98%. CI runs the unit and
@@ -29,12 +30,13 @@ coverage jobs separately.
 | CI job (`.github/workflows/ci.yml`) | What it runs |
 |---|---|
 | `js` | `pnpm typecheck`, `pnpm build` with no diff under `omarchy/` (the committed `Model.mjs` is fresh), `pnpm test` |
-| `qml` | `qmllint` over `omarchy/**/*.qml` (fails on a `[syntax]` diagnostic only, since the shell's imports cannot resolve in CI), then `tests/qml/run.sh` |
-| `shell` | shellcheck, `tests/snapshot/run.sh`, `tests/install/run.sh`, `tests/package/run.sh` |
+| `qml` | `qmllint` over `omarchy/**/*.qml` (allows unresolved shell imports, rejects syntax and file-open errors), then `tests/qml/run.sh` |
+| `shell` | [ShellCheck](../scripts/lint-shell.sh) including the gate wrappers, `tests/snapshot/run.sh`, `tests/install/run.sh`, `tests/package/run.sh` |
 | `coverage` | `scripts/coverage.sh --check` (98% of lines over `src/**/*.mts` and the plugin's hand-written JS) |
 
 CI runs on pull requests and on pushes to `master`, on GitHub Actions (the
-mirror). Forgejo Actions are off.
+mirror). A new PR revision cancels the previous CI run for that PR. Each
+push to `master` runs independently. Forgejo Actions are off.
 
 ## Working on the QML
 
