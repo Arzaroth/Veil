@@ -25,15 +25,17 @@ for file in "${files[@]}"; do
     out=$("$lint" "$file" 2>&1) || status=$?
     if ! awk -v status="$status" '
         {
-            tool = sub(/^[[:space:]]*qmllint6?:[[:space:]]*/, "")
+            sub(/^[[:space:]]+/, "")
+            tool = sub(/^qmllint6?:[[:space:]]*/, "")
             located = sub(/^[^:]*[.]qml:([0-9]+:)*[[:space:]]*/, "")
             line = tolower($0)
             if (tool && line !~ /^warning:/) exit 1
             if (line ~ /^(fatal( error)?|error):|^[[:space:]]*\[syntax\][[:space:]]*$/) exit 1
             if (located || line ~ /^(warning:|failed to |cannot |could not |unable to |unknown option|permission denied|no such file or directory)/) {
                 if (line ~ /\[syntax\]|no such file or directory|permission denied|unknown option/) exit 1
-                module_warning = line ~ /^warning: ([^:]+[.]qml:([0-9]+:)*[[:space:]]*)?failed to load module [^ ]+.*\[import\]$/
-                if (!module_warning && line ~ /(failed to|cannot|could not|unable to) (open|read|load|access) /) exit 1
+                if (line ~ /^warning: ([^:]+[.]qml:([0-9]+:)*[[:space:]]*)?failed to load module [^ ]+.*\[import\]$/)
+                    sub(/failed to load module /, "", line)
+                if (line ~ /(failed to|cannot|could not|unable to) (open|read|load|access) /) exit 1
                 if (line ~ /^warning: .*\[[a-z0-9_-]+\]$/) warning = 1
                 else if (status) exit 1
             }
