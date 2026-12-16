@@ -16,10 +16,24 @@ if ! grep -Fq '[syntax]' <<<"$diagnostic"; then
     printf '%s must report [syntax] for invalid QML. Select a compatible Qt 6 qmllint with QMLLINT.\n' "$lint" >&2
     exit 1
 fi
-status=0
-out=$("$lint" "${files[@]}" 2>&1) || status=$?
-if (( status >= 126 )) || grep -Eq '\[syntax\]|^Error:|^Failed to open' <<<"$out" ||
-    { (( status != 0 )) && ! grep -Eq '^Warning: .*\[[a-zA-Z0-9_-]+\]$' <<<"$out"; }; then
-    printf '%s\n' "$out" >&2
-    exit 1
-fi
+for file in "${files[@]}"; do
+    status=0
+    out=$("$lint" "$file" 2>&1) || status=$?
+    if ! awk -v status="$status" '
+        {
+            sub(/^[[:space:]]*(qmllint6?:[[:space:]]*)?/, "")
+            located = sub(/^[^:]*[.]qml:([0-9]+:)*[[:space:]]*/, "")
+            line = tolower($0)
+            if (line ~ /^(fatal )?error:/) exit 1
+            if (located || line ~ /^(warning:|failed to |cannot |could not |unable to |unknown option|permission denied|no such file or directory)/) {
+                if (line ~ /\[syntax\]|(failed to|cannot|could not|unable to) (open|read|load|access) |no such file or directory|permission denied|unknown option/) exit 1
+                if (line ~ /^warning: .*\[[a-z0-9_-]+\]$/) warning = 1
+                else if (status) exit 1
+            }
+        }
+        END { if (status && (status != 1 || !warning)) exit 1 }
+    ' <<<"$out"; then
+        printf '%s (exit %s)\n%s\n' "$file" "$status" "$out" >&2
+        exit 1
+    fi
+done
