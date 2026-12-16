@@ -35,6 +35,10 @@ for failure in '[syntax]' 'Failed to open file' 'Cannot read file Test.qml' 'Tes
 done
 fatal='qmllint: Fatal: parser initialization failed'
 for code in 0 1; do
+    for failure in '  Warning: Test.qml:2:1: Expected token [syntax]' 'Warning: Failed to load module Quickshell: Cannot read file qmldir [import]'; do
+        if FAILURE="$failure" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+        grep -Fq "$failure" error
+    done
     if BEFORE="$fatal" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
     grep -Fq "$fatal" error
     if FAILURE="$fatal" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
