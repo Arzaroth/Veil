@@ -129,25 +129,18 @@ navigate and maintain it.
   `Co-Authored-By` trailer.
 - `CHANGELOG.md` `[Unreleased]` gets an entry for anything a user sees, in the
   same branch.
-- Gate, all green before a commit:
-
-  ```bash
-  pnpm typecheck
-  pnpm build && git diff --exit-code -- omarchy/
-  pnpm test
-  scripts/coverage.sh --check
-  tests/qml/run.sh
-  tests/snapshot/run.sh
-  tests/install/run.sh
-  tests/package/run.sh
-  shellcheck omarchy/arzaroth.veil/bin/snapshot omarchy/arzaroth.veil/poster.sh scripts/*.sh tests/**/*.sh
-  ```
-
-  plus `qmllint` on the QML (a `[syntax]` diagnostic is the failure; see
-  `ci.yml`).
-- Line coverage floor: 98% over `src/**/*.mts` and the plugin's hand-written
-  JS (`scripts/coverage.sh --check`, CI job `coverage`). Logic that can live in
-  `src/Model.mts` lives there, so it is typed and measured; the QML is driven by
-  the harness.
-- Releases: the `release` skill. Upstream drift: the `upstream-check` skill.
+- Install with `pnpm install --frozen-lockfile`. Use `mise run check` during
+  development and `BASE_REF=origin/master mise run gate` on committed work.
+  Preserve the 98% floor and the QML, shell, install and package tests.
+  See [operations](brain/operations.md) for audits and environment setup.
+- Maintain [contract paths](brain/impact.json) and source links. For a mapped
+  change that leaves a page accurate, explain it in the commit body with
+  `Brain-unchanged: brain/path.md | specific reason`.
+- Use [feature treatment](.claude/skills/feature-treatment/SKILL.md) for OCR
+  before automatic PR review. Review the current head's artifact and findings.
+  Coordinate shared CodeRabbit slots and batch fixes.
+- Push only to Forgejo origin. Target the Arzaroth/Veil GitHub mirror for PRs.
+  After CI and review, merge locally with `--no-ff` on master, then push master
+  to origin and verify that the GitHub PR is marked merged.
+- Use the release skill for requested releases and upstream-check for drift.
 - No em-dashes in docs or commits.

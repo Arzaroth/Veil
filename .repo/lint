@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+shopt -s globstar nullglob
+pnpm typecheck
+pnpm build
+git diff --exit-code HEAD -- omarchy/
+shellcheck omarchy/arzaroth.veil/bin/snapshot omarchy/arzaroth.veil/poster.sh scripts/*.sh tests/**/*.sh
+files=(omarchy/**/*.qml)
+(( ${#files[@]} ))
+lint=$(command -v qmllint || echo /usr/lib/qt6/bin/qmllint)
+status=0
+out=$("$lint" "${files[@]}" 2>&1) || status=$?
+if (( status >= 126 )) || grep -q '\[syntax\]' <<<"$out"; then
+    printf '%s\n' "$out" >&2
+    exit 1
+fi

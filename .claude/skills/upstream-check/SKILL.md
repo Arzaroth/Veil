@@ -44,7 +44,7 @@ For each upstream change:
    (carry if it touches the field), i18n or cosmetic (usually skip).
 2. Apply it to Veil's file on a branch, one commit per upstream commit:
    `[<branch>] fix(upstream): <upstream subject> (omarchy <sha>)`.
-3. Check the hooks still hold: `CLAUDE.md` "The password path is Omarchy's"
+3. Check the hooks still hold: `AGENTS.md` "The password path is Omarchy's"
    and the pre-lock wait.
 4. Run the gate and a live lock (see `feature-treatment` section 5).
 
