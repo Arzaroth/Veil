@@ -10,6 +10,10 @@ on pull requests. The weekly audit checks the full history and dependency tree.
 Use `mise run audit` to reproduce it locally. The gate and audit require full
 Git history. In a shallow clone, run `git fetch --unshallow` first.
 
+The [QML check](../scripts/lint-qml.sh) requires a Qt 6 qmllint that reports
+`[syntax]` on a malformed fixture. Set `QMLLINT` to select the binary. The
+[lint tests](../tests/qml/lint.sh) cover unsupported tools and broken QML.
+
 The local gate runs Vitest once through [the coverage check](../scripts/coverage.sh).
 It fails on a test failure or line coverage below 98%. CI runs the unit and
 coverage jobs separately.
