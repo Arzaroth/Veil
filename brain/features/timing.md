@@ -21,4 +21,4 @@ remaining resume grace.
 
 ## Sources
 
-- `src/Model.mts`, `omarchy/arzaroth.veil/Service.qml`
+- [src/Model.mts](../../src/Model.mts), [omarchy/arzaroth.veil/Service.qml](../../omarchy/arzaroth.veil/Service.qml)

@@ -16,7 +16,7 @@ answer. Every leaf doc ends with the source files behind it.
 3. Need a term? [glossary.md](glossary.md). The why behind a design?
    [decisions.md](decisions.md).
 4. About to change something? The rules a change can break are in the repo's
-   `CLAUDE.md`.
+   `AGENTS.md`.
 
 ## Top-level docs
 

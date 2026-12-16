@@ -112,7 +112,7 @@ tests/install/run.sh         # the install script against fake omarchy tools and
 tests/package/run.sh         # the release archive
 ```
 
-See [CLAUDE.md](CLAUDE.md) for the rules a change must keep.
+See [AGENTS.md](AGENTS.md) for the rules a change must keep.
 
 ## Licence
 

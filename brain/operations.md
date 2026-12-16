@@ -2,7 +2,12 @@
 
 ## The gate
 
-The commands in `CLAUDE.md` Conventions; CI runs the same set.
+Install dependencies with `pnpm install --frozen-lockfile`. Run `mise run check`
+during development and `BASE_REF=origin/master mise run gate` on committed work.
+The gate combines [.repo/lint](../.repo/lint), [.repo/test](../.repo/test),
+the [contract map](impact.json) and the security scan. GitHub checks new findings
+on pull requests. The weekly audit checks the full history and dependency tree.
+Use `mise run audit` to reproduce it locally.
 
 | CI job (`.github/workflows/ci.yml`) | What it runs |
 |---|---|

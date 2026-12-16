@@ -25,4 +25,4 @@ line-measured (see [decisions.md](../decisions.md)).
 
 ## Sources
 
-- `tests/`, `scripts/coverage.sh`, `vitest.config.mjs`
+- `tests/`, [scripts/coverage.sh](../../scripts/coverage.sh), [vitest.config.mjs](../../vitest.config.mjs)
