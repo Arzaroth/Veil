@@ -53,7 +53,9 @@ with tempfile.TemporaryDirectory() as tmp:
     probe = Path(tmp) / "Invalid.qml"
     probe.write_text("Item { property int x: }\n")
     try:
-        _, messages = diagnostics(lint, probe)
+        status, messages = diagnostics(lint, probe)
+        if status not in (0, 1, 255):
+            raise ValueError(f"probe exited {status}")
         if not any(item.get("id") == "syntax" for item in messages):
             raise ValueError("no syntax diagnostic")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
