@@ -41,13 +41,17 @@ else:
         items.append({"id": "import", "type": "warning", "message": "Failed to load file Test.qml"})
     if case == "nested":
         items[0]["message"] += ": Cannot read file qmldir"
-    if case == "empty":
+    if case in ("empty", "unsuccessful"):
         items = []
     if case == "before":
         print("qmllint: Fatal: parser initialization failed", file=sys.stderr)
-print(json.dumps({"files": [{"filename": str(path.resolve()), "warnings": items}]}), flush=True)
+reported = path.with_name("Wrong.qml") if case == "wrong" and path.name != "Invalid.qml" else path
+entry = {"filename": str(reported.resolve()), "warnings": items, "success": not items and case != "unsuccessful"}
+print(json.dumps({"files": [entry]}), flush=True)
 if case == "after" and path.name != "Invalid.qml":
     print("qmllint: Fatal: parser initialization failed", file=sys.stderr)
+if path.name == "Invalid.qml":
+    sys.exit(int(os.getenv("PROBE_STATUS", "255")))
 sys.exit(int(os.getenv("STATUS", "1")))
 STUB
 for code in 0 1; do
@@ -62,6 +66,13 @@ for code in 0 1; do
             syntax) grep -Fq 'Test.qml:2:1: Expected token [syntax]' error ;;
         esac
     done
+done
+if PROBE_STATUS=137 STATUS=0 QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+grep -Fq 'probe exited 137' error
+CASE=empty STATUS=0 QMLLINT="$tmp/qmllint" "$lint"
+for failure in unsuccessful wrong; do
+    if CASE=$failure STATUS=0 QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+    grep -Fq 'Test.qml' error
 done
 if CASE=empty QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
 if STATUS=137 QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
