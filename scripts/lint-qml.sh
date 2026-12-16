@@ -15,7 +15,8 @@ if ! grep -Fq '[syntax]' <<<"$diagnostic"; then
 fi
 status=0
 out=$("$lint" "${files[@]}" 2>&1) || status=$?
-if (( status >= 126 )) || { (( status != 0 )) && [[ -z $out ]]; } || grep -q '\[syntax\]' <<<"$out"; then
+if (( status >= 126 )) || grep -Eq '\[syntax\]|^Error:|^Failed to open' <<<"$out" ||
+    { (( status != 0 )) && ! grep -Eq '^Warning: .*\[[a-zA-Z0-9_-]+\]$' <<<"$out"; }; then
     printf '%s\n' "$out" >&2
     exit 1
 fi
