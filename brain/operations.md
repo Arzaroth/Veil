@@ -21,11 +21,12 @@ update the private pins before publishing the branch.
 The [QML check](../scripts/lint-qml.sh) requires a Qt 6 qmllint that reports
 `[syntax]` on a malformed fixture. Set `QMLLINT` to select the binary. The
 [lint tests](../tests/qml/lint.sh) cover unsupported tools, missing input,
-file-open errors mixed with import warnings and broken QML.
+file access errors mixed with import warnings and broken QML. Each file runs
+separately so one file’s import warning cannot excuse a failure in another.
 
 The local gate runs Vitest once through [the coverage check](../scripts/coverage.sh).
 It fails on a test failure or line coverage below 98%. CI runs the unit and
-coverage jobs separately.
+coverage jobs separately. Each CI job has a 30-minute timeout.
 
 | CI job (`.github/workflows/ci.yml`) | What it runs |
 |---|---|

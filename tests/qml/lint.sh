@@ -23,12 +23,20 @@ if [[ $1 == */Invalid.qml ]]; then
     echo '[syntax]'
 else
     echo 'Warning: module unavailable [import]'
-    echo 'Failed to open file'
+    if [[ -n ${FAILURE:-} ]]; then echo "$FAILURE"; fi
+    printf '%s\n' "$#" >>calls
 fi
 exit 1
 STUB
-if QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
-grep -Fq 'Failed to open file' error
+for failure in 'Failed to open file' 'Cannot read file Test.qml' 'Test.qml: Permission denied'; do
+    if FAILURE="$failure" QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+    grep -Fq "$failure" error
+done
+cp omarchy/Test.qml omarchy/Other.qml
+: >calls
+QMLLINT="$tmp/qmllint" "$lint"
+[[ $(cat calls) == $'1\n1' ]]
+rm omarchy/Other.qml
 "$lint"
 echo 'Item { property int x: }' >omarchy/Test.qml
 if "$lint" 2>error; then exit 1; fi
