@@ -3,12 +3,19 @@ set -euo pipefail
 shopt -s globstar nullglob
 files=(omarchy/**/*.qml)
 (( ${#files[@]} ))
-lint=/usr/lib/qt6/bin/qmllint
-if [[ ! -x "$lint" ]]; then lint=$(command -v qmllint); fi
-"$lint" --version
+lint=${QMLLINT:-/usr/lib/qt6/bin/qmllint}
+if [[ -z ${QMLLINT:-} && ! -x $lint ]]; then lint=qmllint; fi
+probe=$(mktemp -d)
+trap 'rm -rf "$probe"' EXIT
+printf 'Item { property int x: }\n' >"$probe/Invalid.qml"
+diagnostic=$("$lint" "$probe/Invalid.qml" 2>&1) || true
+if ! grep -Fq '[syntax]' <<<"$diagnostic"; then
+    printf '%s must report [syntax] for invalid QML. Select a compatible Qt 6 qmllint with QMLLINT.\n' "$lint" >&2
+    exit 1
+fi
 status=0
 out=$("$lint" "${files[@]}" 2>&1) || status=$?
-if (( status >= 126 )) || grep -q '\[syntax\]' <<<"$out"; then
+if (( status >= 126 )) || { (( status != 0 )) && [[ -z $out ]]; } || grep -q '\[syntax\]' <<<"$out"; then
     printf '%s\n' "$out" >&2
     exit 1
 fi
