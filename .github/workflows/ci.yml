@@ -65,6 +65,8 @@ jobs:
 
       - name: Lint QML
         run: scripts/lint-qml.sh
+      - name: Test syntax detection
+        run: tests/qml/lint.sh
 
       - name: Drive the lock view
         run: tests/qml/run.sh
