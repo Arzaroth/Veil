@@ -55,7 +55,7 @@ if path.name == "Invalid.qml":
 sys.exit(int(os.getenv("STATUS", "1")))
 STUB
 for code in 0 1; do
-    STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
+    PROBE_STATUS=$code STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
     for failure in before after file nested fatal syntax; do
         if CASE=$failure STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
         grep -Fq 'Test.qml' error
