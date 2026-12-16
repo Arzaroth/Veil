@@ -10,6 +10,10 @@ on pull requests. The weekly audit checks the full history and dependency tree.
 Use `mise run audit` to reproduce it locally. The gate and audit require full
 Git history. In a shallow clone, run `git fetch --unshallow` first.
 
+The gate fails if the branch has no commits beyond the comparison base.
+On a fork, fetch the upstream target and set `BASE_REF` to that ref.
+For a full scan without a branch diff, use `mise run audit`.
+
 Before merging a reviewed head, check both CI and `OCR / baseline`. The
 private reviewer compares the [workflow](../.github/workflows/baseline.yml),
 [brain validator](../.repo/brain.py), [launcher](../.repo/scan),
