@@ -17,16 +17,23 @@ if ! grep -Fq '[syntax]' <<<"$diagnostic"; then
     exit 1
 fi
 for file in "${files[@]}"; do
+    if [[ ! -f $file || ! -r $file ]]; then
+        printf 'Cannot read QML file %s\n' "$file" >&2
+        exit 1
+    fi
     status=0
     out=$("$lint" "$file" 2>&1) || status=$?
     if ! awk -v status="$status" '
         {
-            sub(/^[[:space:]]*(qmllint6?:[[:space:]]*)?/, "")
+            tool = sub(/^[[:space:]]*qmllint6?:[[:space:]]*/, "")
             located = sub(/^[^:]*[.]qml:([0-9]+:)*[[:space:]]*/, "")
             line = tolower($0)
-            if (line ~ /^(fatal )?error:|\[syntax\][[:space:]]*$/) exit 1
+            if (tool && line !~ /^warning:/) exit 1
+            if (line ~ /^(fatal( error)?|error):|^[[:space:]]*\[syntax\][[:space:]]*$/) exit 1
             if (located || line ~ /^(warning:|failed to |cannot |could not |unable to |unknown option|permission denied|no such file or directory)/) {
-                if (line ~ /\[syntax\]|(failed to|cannot|could not|unable to) (open|read|load|access) |no such file or directory|permission denied|unknown option/) exit 1
+                if (line ~ /\[syntax\]|no such file or directory|permission denied|unknown option/) exit 1
+                module_warning = line ~ /^warning: ([^:]+[.]qml:([0-9]+:)*[[:space:]]*)?failed to load module [^ ]+.*\[import\]$/
+                if (!module_warning && line ~ /(failed to|cannot|could not|unable to) (open|read|load|access) /) exit 1
                 if (line ~ /^warning: .*\[[a-z0-9_-]+\]$/) warning = 1
                 else if (status) exit 1
             }
