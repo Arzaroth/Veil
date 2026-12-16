@@ -10,6 +10,14 @@ on pull requests. The weekly audit checks the full history and dependency tree.
 Use `mise run audit` to reproduce it locally. The gate and audit require full
 Git history. In a shallow clone, run `git fetch --unshallow` first.
 
+Before merging a reviewed head, check both CI and `OCR / baseline`. The
+private reviewer compares the [workflow](../.github/workflows/baseline.yml),
+[brain validator](../.repo/brain.py), [launcher](../.repo/scan),
+[scanner](../.repo/security.py) and [rules](../.repo/semgrep.yml) against
+independently approved Git objects and file modes. A missing status leaves the
+policy unverified. For an intentional change, review the shared template and
+update the private pins before publishing the branch.
+
 The [QML check](../scripts/lint-qml.sh) requires a Qt 6 qmllint that reports
 `[syntax]` on a malformed fixture. Set `QMLLINT` to select the binary. The
 [lint tests](../tests/qml/lint.sh) cover unsupported tools and broken QML.
