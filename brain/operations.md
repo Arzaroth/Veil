@@ -21,7 +21,9 @@ update the private pins before publishing the branch.
 The [QML check](../scripts/lint-qml.sh) requires a Qt 6 qmllint that reports
 `[syntax]` on a malformed fixture. Set `QMLLINT` to select the binary. The
 [lint tests](../tests/qml/lint.sh) cover unsupported tools, missing input,
-file access errors mixed with import warnings and broken QML. Each file runs
+file access errors mixed with import warnings and broken QML. Categorized
+module import warnings are allowed when shell dependencies are missing.
+Unreadable files and fatal tool diagnostics fail in either order. Each file runs
 separately so one file’s import warning cannot excuse a failure in another.
 
 The local gate runs Vitest once through [the coverage check](../scripts/coverage.sh).

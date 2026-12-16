@@ -6,5 +6,5 @@
   "brain/features/transitions.md": ["omarchy/arzaroth.veil/bin/snapshot"],
   "brain/architecture/distribution.md": ["scripts/install.sh", "scripts/package.sh", ".github/workflows/release.yml"],
   "brain/architecture/testing.md": ["scripts/coverage.sh", "vitest.config.mjs", "tests/qml/run.sh"],
-  "brain/operations.md": [".github/workflows/ci.yml", ".repo/lint", ".repo/test"]
+  "brain/operations.md": [".github/workflows/ci.yml", ".repo/lint", ".repo/test", "scripts/lint-qml.sh", "tests/qml/lint.sh"]
 }
