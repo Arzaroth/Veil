@@ -18,36 +18,53 @@ chmod +x qmllint
 if QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
 grep -Fq 'must report [syntax]' error
 cat >qmllint <<'STUB'
-#!/usr/bin/env bash
-if [[ $1 == */Invalid.qml ]]; then
-    echo '[syntax]'
-else
-    if [[ -n ${BEFORE:-} ]]; then echo "$BEFORE"; fi
-    echo "${WARNING:-Warning: module unavailable [import]}"
-    if [[ -n ${FAILURE:-} ]]; then echo "$FAILURE"; fi
-    printf '%s\n' "$#" >>calls
-fi
-exit "${STATUS:-1}"
+#!/usr/bin/env python3
+import json
+import os
+from pathlib import Path
+import sys
+
+assert sys.argv[1:3] == ["--json", "-"] and len(sys.argv) == 4
+path = Path(sys.argv[3])
+case = os.getenv("CASE")
+if path.name == "Invalid.qml":
+    items = [{"id": "syntax", "message": "Expected token", "type": "warning"}]
+else:
+    with open("calls", "a") as out:
+        print(1, file=out)
+    items = [{"id": "import", "type": "warning", "message": "Failed to load module Quickshell"}]
+    if case == "syntax":
+        items.append({"id": "syntax", "line": 2, "column": 1, "type": "warning", "message": "Expected token"})
+    if case == "fatal":
+        items.append({"type": "fatal", "message": "parser initialization failed"})
+    if case == "file":
+        items.append({"id": "import", "type": "warning", "message": "Failed to load file Test.qml"})
+    if case == "nested":
+        items[0]["message"] += ": Cannot read file qmldir"
+    if case == "empty":
+        items = []
+    if case == "before":
+        print("qmllint: Fatal: parser initialization failed", file=sys.stderr)
+print(json.dumps({"files": [{"filename": str(path.resolve()), "warnings": items}]}), flush=True)
+if case == "after" and path.name != "Invalid.qml":
+    print("qmllint: Fatal: parser initialization failed", file=sys.stderr)
+sys.exit(int(os.getenv("STATUS", "1")))
 STUB
-for failure in '[syntax]' 'Failed to open file' 'Cannot read file Test.qml' 'Test.qml: Permission denied'; do
-    if FAILURE="$failure" QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
-    grep -Fq "$failure" error
-done
-fatal='qmllint: Fatal: parser initialization failed'
 for code in 0 1; do
-    for failure in '  Warning: Test.qml:2:1: Expected token [syntax]' 'Warning: Failed to load module Quickshell: Cannot read file qmldir [import]'; do
-        if FAILURE="$failure" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
-        grep -Fq "$failure" error
+    STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
+    for failure in before after file nested fatal syntax; do
+        if CASE=$failure STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+        grep -Fq 'Test.qml' error
+        case "$failure" in
+            before|after|fatal) grep -Fq 'parser initialization failed' error ;;
+            nested) grep -Fq 'Cannot read file qmldir' error ;;
+            file) grep -Fq 'Failed to load file' error ;;
+            syntax) grep -Fq 'Test.qml:2:1: Expected token [syntax]' error ;;
+        esac
     done
-    if BEFORE="$fatal" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
-    grep -Fq "$fatal" error
-    if FAILURE="$fatal" STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
-    grep -Fq "$fatal" error
-    WARNING='Warning: Failed to load module Quickshell [import]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
-    WARNING='Warning: Test.qml:2:1: Failed to load module Quickshell [import]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
-    FAILURE='Item {} // [syntax]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint"
-    if WARNING='Warning: Failed to load file Test.qml [import]' STATUS=$code QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
 done
+if CASE=empty QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
+if STATUS=137 QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
 ln -s missing omarchy/Missing.qml
 if QMLLINT="$tmp/qmllint" "$lint" 2>error; then exit 1; fi
 grep -Fq 'Cannot read QML file omarchy/Missing.qml' error
@@ -57,6 +74,7 @@ cp omarchy/Test.qml omarchy/Other.qml
 QMLLINT="$tmp/qmllint" "$lint"
 [[ $(cat calls) == $'1\n1' ]]
 rm omarchy/Other.qml
+printf '%s\n' 'import Quickshell' 'Item {' '    error: model.error // [syntax]' '}' >omarchy/Test.qml
 "$lint"
 echo 'Item { property int x: }' >omarchy/Test.qml
 if "$lint" 2>error; then exit 1; fi
