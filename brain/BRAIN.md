@@ -67,6 +67,6 @@ answer. Every leaf doc ends with the source files behind it.
 Load-bearing: a change that makes a doc wrong fixes it in the same branch.
 New feature: a `features/<name>.md`, a row in [features/index.md](features/index.md)
 and here. New subsystem: an `architecture/*.md` and its rows. New term:
-[glossary.md](glossary.md). New decision: [decisions/README.md](decisions/README.md).
+[glossary.md](glossary.md). New decision: `mise run decision new <slug>` in [decisions/](decisions/README.md).
 
 See the [decision register](decisions/README.md) for rule ownership, rationale and evidence.
