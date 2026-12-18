@@ -142,7 +142,9 @@ and run `python3 .repo/decisions.py index` before committing.
 - Maintain [contract paths](brain/impact.json) and source links. For a mapped
   change that leaves a page accurate, explain it in the commit body with
   `Brain-unchanged: brain/path.md | specific reason`.
-- Use [feature treatment](.claude/skills/feature-treatment/SKILL.md) for hosted OCR.
+- Use the shared `babysit-pr` skill for branch preparation and hosted OCR.
+  Drafts skip review unless a maintainer requests that exact head. Check the
+  bot's `OCR / review` verdict. Baseline and CI comparisons give no review approval.
   Stop after the initial review and one delta review. Review the current head's artifact and findings.
   Coordinate shared CodeRabbit slots and batch fixes.
 - Push only to Forgejo origin. Target the Arzaroth/Veil GitHub mirror for PRs.

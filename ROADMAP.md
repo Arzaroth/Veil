@@ -11,7 +11,7 @@ doc lands in `brain/features/`.
 - [x] Repository on Forgejo with the GitHub mirror, CI (unit tests, QML lint
   and harness, shellcheck, helper and install tests), 98% line coverage gate.
 - [x] `scripts/install.sh` and `--uninstall`.
-- [x] The brain, and the `brain`, `feature-treatment`, `release` and
+- [x] The brain, and the `brain`, `babysit-pr`, `release` and
   `upstream-check` skills.
 - [x] Settings, in `~/.config/veil/config.toml` since 0.2.0 (was M1, see
   `brain/features/settings.md`).

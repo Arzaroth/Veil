@@ -48,7 +48,7 @@ For each upstream change:
    and the pre-lock wait.
 4. Run `BASE_REF=origin/master mise run gate` on committed changes and verify a live lock.
 
-Then hand the branch to `feature-treatment`.
+Then hand the branch to `babysit-pr`.
 
 ## Update BASELINES.md
 
