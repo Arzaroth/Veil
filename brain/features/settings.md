@@ -38,7 +38,7 @@ and `fullName` (from `getent passwd`). The bar's `verticalFormat` is not
 followed: the lock clock is horizontal. See [lock-screen.md](lock-screen.md).
 
 Veil's settings are not read from `shell.json`. Before 0.2.0 they lived on
-Veil's `plugins[]` entry there (see [../decisions.md](../decisions.md)); an
+Veil's `plugins[]` entry there (see [DEC-20261218-17136b](../decisions/DEC-20261218-17136b-settings-own-config-file.md)); an
 entry that still carries keys logs one `veil:` warning naming them
 (`Model.staleShellSettings`).
 

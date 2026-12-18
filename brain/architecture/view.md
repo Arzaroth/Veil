@@ -22,7 +22,7 @@
 `reveal` is 1 when `started && presented && !unlocking`, else 0, animated: in
 over 700 ms ease-in-out, out over 380 ms ease-out (inside the 450 ms unlock
 hold). `started` turns true just after creation. See
-[decisions.md](../decisions.md#0002-start-the-fade-on-secure).
+[DEC-0102](../decisions/DEC-0102-secure-reveal.md).
 
 ## Text
 
