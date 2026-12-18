@@ -30,4 +30,4 @@ wallpaper. The name, formats and art path are settings: see
 
 ## Sources
 
-- `omarchy/arzaroth.veil/LockView.qml`, `src/Model.mts`
+- [omarchy/arzaroth.veil/LockView.qml](../../omarchy/arzaroth.veil/LockView.qml), [src/Model.mts](../../src/Model.mts)

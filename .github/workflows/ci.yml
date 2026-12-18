@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   js:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -48,6 +53,7 @@ jobs:
 
   qml:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -63,36 +69,17 @@ jobs:
             qt6-declarative-dev-tools qml-qt6 \
             '^qml6-module-qtqml' '^qml6-module-qtquick'
 
-      # Quickshell and omarchy-shell are not installed, so qmllint cannot
-      # resolve their imports and its exit code varies by build. A [syntax]
-      # diagnostic is the failure that ships: the lock would not load.
       - name: Lint QML
-        run: |
-          shopt -s globstar nullglob
-          files=(omarchy/**/*.qml)
-          if [[ ${#files[@]} -eq 0 ]]; then
-            echo "no QML found - the glob has gone stale" >&2
-            exit 1
-          fi
-          set +e
-          out=$(/usr/lib/qt6/bin/qmllint "${files[@]}" 2>&1)
-          status=$?
-          set -e
-          echo "$out"
-          if [[ $status -eq 126 || $status -eq 127 ]]; then
-            echo "::error::qmllint could not be run (exit $status)"
-            exit 1
-          fi
-          if grep -q '\[syntax\]' <<<"$out"; then
-            echo "::error::QML syntax error - see the [syntax] diagnostics above"
-            exit 1
-          fi
+        run: scripts/lint-qml.sh
+      - name: Test syntax detection
+        run: tests/qml/lint.sh
 
       - name: Drive the lock view
         run: tests/qml/run.sh
 
   shell:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -100,9 +87,7 @@ jobs:
           persist-credentials: false
 
       - name: Shellcheck
-        run: |
-          shopt -s globstar nullglob
-          shellcheck omarchy/arzaroth.veil/bin/snapshot omarchy/arzaroth.veil/poster.sh scripts/*.sh tests/**/*.sh
+        run: scripts/lint-shell.sh
 
       - name: Snapshot helper
         run: tests/snapshot/run.sh
@@ -115,6 +100,7 @@ jobs:
 
   coverage:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

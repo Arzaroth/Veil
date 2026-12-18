@@ -1,0 +1,10 @@
+{
+  "brain/architecture/overview.md": ["omarchy/arzaroth.veil/manifest.json", "omarchy/arzaroth.veil/qmldir"],
+  "brain/architecture/lock-service.md": ["omarchy/arzaroth.veil/Service.qml", "omarchy/arzaroth.veil/FingerprintModel.js"],
+  "brain/architecture/view.md": ["omarchy/arzaroth.veil/LockView.qml"],
+  "brain/features/settings.md": ["src/Model.mts"],
+  "brain/features/transitions.md": ["omarchy/arzaroth.veil/bin/snapshot"],
+  "brain/architecture/distribution.md": ["scripts/install.sh", "scripts/package.sh", ".github/workflows/release.yml"],
+  "brain/architecture/testing.md": ["scripts/coverage.sh", "vitest.config.mjs", "tests/qml/run.sh"],
+  "brain/operations.md": [".github/workflows/ci.yml", ".repo/lint", ".repo/test", "scripts/lint-qml.sh", "scripts/qml_diagnostics.py", "tests/qml/lint.sh"]
+}

@@ -29,7 +29,7 @@ skipped line by line. In code the keys are camelCase
 A wrong type, a value out of range, an unknown key (a typo such as
 `timeformat`) or a line `parseToml` cannot read is logged as a warning
 (`veil: ...` in `journalctl --user`) and the default is used. The rule is in
-`CLAUDE.md` ("Settings are read, never trusted").
+`AGENTS.md` ("Settings are read, never trusted").
 
 The defaults that come from the system are passed to `resolveSettings` in its
 `Environment`: `clockFormat` (`omarchy.clock`'s `format` under
@@ -44,12 +44,12 @@ entry that still carries keys logs one `veil:` warning naming them
 
 ## Sources
 
-- `src/Model.mts`: `parseToml`, `readSettings`, `resolveSettings`,
+- [src/Model.mts](../../src/Model.mts): `parseToml`, `readSettings`, `resolveSettings`,
   `expandHome`, `configPath`, `shellConfigPath`, `barClockFormat`,
   `splitClockFormat`, `staleShellSettings`, `gecosName`, `DEFAULTS`
-- `omarchy/arzaroth.veil/Service.qml`: `configPath`, `settingsRead`,
+- [omarchy/arzaroth.veil/Service.qml](../../omarchy/arzaroth.veil/Service.qml): `configPath`, `settingsRead`,
   `settings`, `applySettings`, `settingsFile`, `shellConfigFile`,
   `fullNameProc`, `rereadMissingConfig`, `warnStaleShellSettings`
-- `tests/js/settings.test.mjs`, `tests/js/toml.test.mjs`,
-  `tests/js/clock.test.mjs` (with Omarchy's shipped `shell.json` as a
-  fixture), `tests/qml/lockview.qml`
+- [tests/js/settings.test.mjs](../../tests/js/settings.test.mjs), [tests/js/toml.test.mjs](../../tests/js/toml.test.mjs),
+  [tests/js/clock.test.mjs](../../tests/js/clock.test.mjs) (with Omarchy's shipped `shell.json` as a
+  fixture), [tests/qml/lockview.qml](../../tests/qml/lockview.qml)

@@ -1,7 +1,7 @@
 # Lock service
 
 `Service.qml`: upstream's lock service plus Veil's hooks. The rules a change
-must keep are in `CLAUDE.md` ("The password path is Omarchy's", "Never leave
+must keep are in `AGENTS.md` ("The password path is Omarchy's", "Never leave
 the machine without a lock", "The snapshot is private").
 
 ## Lock
@@ -89,10 +89,10 @@ longer of the remaining grace period and the current configured delay.
 
 ## Sources
 
-- `omarchy/arzaroth.veil/Service.qml`: `beginLock`, `queueSessionLock`,
+- [omarchy/arzaroth.veil/Service.qml](../../omarchy/arzaroth.veil/Service.qml): `beginLock`, `queueSessionLock`,
   `requestSessionLock`, `captureSnapshots`, `dropSnapshots`, `finishUnlock`,
   `releaseLock`, `snapshotProc`, `snapshotCleanTimer`, `unlockFadeTimer`,
   `idleBlankTimer`; the settings block: `settingsFile`, `shellConfigFile`,
   `fullNameProc`, `applySettings`, `rereadMissingConfig`,
   `warnStaleShellSettings`, `onLockRequestedChanged`, `onPreviewVisibleChanged`
-- `src/Model.mts`, `omarchy/arzaroth.veil/bin/snapshot`
+- [src/Model.mts](../../src/Model.mts), [omarchy/arzaroth.veil/bin/snapshot](../../omarchy/arzaroth.veil/bin/snapshot)

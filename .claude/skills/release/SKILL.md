@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a Veil release - docs sweep (CHANGELOG, README, CLAUDE.md, brain/), version bump in package.json and the plugin manifest, full gate, [master] chore(release) commit, annotated vX.Y.Z tag, push to Forgejo, wait for the GitHub mirror, then watch the Release workflow publish the archive and SHA256SUMS, and install it with the curl one-liner. Use when the user says "cut a release", "release 0.2.0", "ship a version" in this repository.
+description: Cut a Veil release - docs sweep (CHANGELOG, README, AGENTS.md, brain/), version bump in package.json and the plugin manifest, full gate, [master] chore(release) commit, annotated vX.Y.Z tag, push to Forgejo, wait for the GitHub mirror, then watch the Release workflow publish the archive and SHA256SUMS, and install it with the curl one-liner. Use when the user says "cut a release", "release 0.2.0", "ship a version" in this repository.
 ---
 
 # Cutting a Veil release
@@ -28,7 +28,7 @@ release reaches GitHub.
 
 - `CHANGELOG.md` `[Unreleased]` covers every user-visible change.
 - `README.md`: features, configuration, install steps.
-- `CLAUDE.md` / `brain/`: the `brain` skill's audit, scoped to what changed.
+- `AGENTS.md` / `brain/`: the `brain` skill's audit, scoped to what changed.
 - `ROADMAP.md`: tick or remove what shipped.
 - Commit as `[master] docs(release): ...` before the bump.
 
@@ -47,13 +47,14 @@ open a fresh empty `## [Unreleased]` above it.
 
 ## 4. Gate
 
-The `feature-treatment` gate (section 5), all green, plus a live
-`scripts/install.sh` and one lock and unlock.
+Run `mise run check`, then verify a live `scripts/install.sh` and one lock
+and unlock. Run the full gate on the release commit before tagging.
 
 ## 5. Commit, tag, push
 
 ```bash
 git commit -am "[master] chore(release): x.y.z" -m "<two or three lines on the theme>"
+BASE_REF=origin/master mise run gate || exit 1
 git tag -a vx.y.z -m vx.y.z
 git push origin master --follow-tags
 ```

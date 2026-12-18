@@ -13,6 +13,7 @@ session lock and creates one `LockView` per monitor on lock.
 | `FingerprintModel.js` | upstream, unchanged | Fingerprint retry and availability model |
 | `poster.sh` | upstream, unchanged | Poster frame for video wallpapers |
 | `bin/snapshot` | Veil | Captures each monitor with `grim`, and cleans up |
+| `qmldir` | Veil | Declares the plugin directory to Quickshell |
 | `NOTICE` | | Omarchy's MIT notice, shipped with the plugin |
 
 Data flow on lock: `omarchy-shell lock lock` (or idle, or before suspend)
@@ -30,3 +31,4 @@ is what the `upstream-check` skill diffs.
 
 - `omarchy/arzaroth.veil/`
 - Upstream: `shell/plugins/lock/` in omacom/omarchy
+- [Plugin manifest](../../omarchy/arzaroth.veil/manifest.json) and [qmldir](../../omarchy/arzaroth.veil/qmldir)

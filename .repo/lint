@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+pnpm typecheck
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+pnpm exec tsc -p tsconfig.json --outDir "$build"
+diff -u omarchy/arzaroth.veil/Model.mjs "$build/Model.mjs"
+scripts/lint-shell.sh
+scripts/lint-qml.sh

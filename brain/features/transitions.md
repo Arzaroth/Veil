@@ -13,7 +13,7 @@ capture, which shows as a small jump at the hand-over.
 
 **Privacy.** Captures live in `$XDG_RUNTIME_DIR/arzaroth-veil/` (memory,
 owner-only), are deleted 3 s after the lock and again on unlock. The rules are
-in `CLAUDE.md` ("The snapshot is private and short-lived").
+in `AGENTS.md` ("The snapshot is private and short-lived").
 
 The preview (`omarchy-shell lock preview`) shows neither: no capture, no
 unlock.
@@ -22,4 +22,4 @@ unlock.
 
 - [../architecture/lock-service.md](../architecture/lock-service.md),
   [../architecture/view.md](../architecture/view.md)
-- `omarchy/arzaroth.veil/bin/snapshot`
+- [omarchy/arzaroth.veil/bin/snapshot](../../omarchy/arzaroth.veil/bin/snapshot)

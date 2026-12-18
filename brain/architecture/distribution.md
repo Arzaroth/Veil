@@ -48,5 +48,5 @@ with that section as the notes. Tags reach GitHub through the Forgejo mirror.
 
 ## Sources
 
-- `scripts/install.sh`, `scripts/package.sh`, `.github/workflows/release.yml`
-- `tests/install/run.sh`, `tests/package/run.sh`
+- [scripts/install.sh](../../scripts/install.sh), [scripts/package.sh](../../scripts/package.sh), [.github/workflows/release.yml](../../.github/workflows/release.yml)
+- [tests/install/run.sh](../../tests/install/run.sh), [tests/package/run.sh](../../tests/package/run.sh)

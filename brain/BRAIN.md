@@ -16,7 +16,7 @@ answer. Every leaf doc ends with the source files behind it.
 3. Need a term? [glossary.md](glossary.md). The why behind a design?
    [decisions.md](decisions.md).
 4. About to change something? The rules a change can break are in the repo's
-   `CLAUDE.md`.
+   `AGENTS.md`.
 
 ## Top-level docs
 
@@ -68,3 +68,5 @@ Load-bearing: a change that makes a doc wrong fixes it in the same branch.
 New feature: a `features/<name>.md`, a row in [features/index.md](features/index.md)
 and here. New subsystem: an `architecture/*.md` and its rows. New term:
 [glossary.md](glossary.md). New decision: [decisions.md](decisions.md).
+
+See the [decision register](decisions/INDEX.md) for rule ownership, rationale and evidence.
