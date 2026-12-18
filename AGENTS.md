@@ -123,7 +123,7 @@ section here, naming the test that asserts it. Use the `brain` skill to
 navigate and maintain it.
 
 Use `mise run why -- <path-or-symbol>` before changing a rule. Record who
-decided what, when, where and why in the [register](brain/decisions/INDEX.md).
+decided what, when, where and why in the [register](brain/decisions/README.md).
 Distinguish agent defaults from user requirements. Use an ADR for architecture
 or costly reversals. Follow the [brain skill](.claude/skills/brain/SKILL.md)
 and use `mise run decision new <slug>` for a rule or append `--adr` for an ADR.
