@@ -68,3 +68,5 @@ Load-bearing: a change that makes a doc wrong fixes it in the same branch.
 New feature: a `features/<name>.md`, a row in [features/index.md](features/index.md)
 and here. New subsystem: an `architecture/*.md` and its rows. New term:
 [glossary.md](glossary.md). New decision: [decisions.md](decisions.md).
+
+See the [decision register](decisions/INDEX.md) for rule ownership, rationale and evidence.

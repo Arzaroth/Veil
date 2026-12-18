@@ -122,6 +122,12 @@ a `brain/features/` doc plus its index rows. New rule a change could break: a
 section here, naming the test that asserts it. Use the `brain` skill to
 navigate and maintain it.
 
+Use `mise run why -- <path-or-symbol>` before changing a rule. Record who
+decided what, when, where and why in the [register](brain/decisions/INDEX.md).
+Distinguish agent defaults from user requirements. Use an ADR for architecture
+or costly reversals. Follow the [brain skill](.claude/skills/brain/SKILL.md)
+and run `python3 .repo/decisions.py index` before committing.
+
 ## Conventions
 
 - Commits: `[<branch>] type(scope): subject`, layered (mechanical, then
@@ -136,8 +142,8 @@ navigate and maintain it.
 - Maintain [contract paths](brain/impact.json) and source links. For a mapped
   change that leaves a page accurate, explain it in the commit body with
   `Brain-unchanged: brain/path.md | specific reason`.
-- Use [feature treatment](.claude/skills/feature-treatment/SKILL.md) for OCR
-  before automatic PR review. Review the current head's artifact and findings.
+- Use [feature treatment](.claude/skills/feature-treatment/SKILL.md) for hosted OCR.
+  Stop after the initial review and one delta review. Review the current head's artifact and findings.
   Coordinate shared CodeRabbit slots and batch fixes.
 - Push only to Forgejo origin. Target the Arzaroth/Veil GitHub mirror for PRs.
   After CI and review, merge locally with `--no-ff` on master, then push master
