@@ -14,7 +14,7 @@ answer. Every leaf doc ends with the source files behind it.
 1. Know the topic? Jump to its file via the indexes below.
 2. Have a question? Scan **Find by question** first.
 3. Need a term? [glossary.md](glossary.md). The why behind a design?
-   [decisions.md](decisions.md).
+   [decisions/README.md](decisions/README.md).
 4. About to change something? The rules a change can break are in the repo's
    `AGENTS.md`.
 
@@ -25,7 +25,7 @@ answer. Every leaf doc ends with the source files behind it.
 | [stack.md](stack.md) | QML, Quickshell, the JS models, Node and vitest, the tool pins. |
 | [operations.md](operations.md) | The gate, CI jobs, coverage, installing, releasing, upstream watching. |
 | [glossary.md](glossary.md) | Terms, with the synonyms to avoid. |
-| [decisions.md](decisions.md) | The non-obvious decisions and why. |
+| [decisions/README.md](decisions/README.md) | The non-obvious decisions and why, one record each. |
 
 ## Architecture (the how) - [architecture/index.md](architecture/index.md)
 
@@ -52,7 +52,7 @@ answer. Every leaf doc ends with the source files behind it.
 |---|---|
 | Can Veil unlock without a correct password? What did it change in auth? | [architecture/lock-service.md](architecture/lock-service.md) |
 | Why does the lock fade from my windows, and where do the captures go? | [features/transitions.md](features/transitions.md) |
-| Why did the lock fade look like a jump? | [decisions.md](decisions.md#0002-start-the-fade-on-secure) |
+| Why did the lock fade look like a jump? | [DEC-0102](decisions/DEC-0102-secure-reveal.md) |
 | How do I change the name, clock format, art or blank delay? | [features/settings.md](features/settings.md) |
 | Why is my setting ignored? | [features/settings.md](features/settings.md) |
 | Why 150 ms before locking, and when is it 500? | [features/timing.md](features/timing.md) |
@@ -67,6 +67,6 @@ answer. Every leaf doc ends with the source files behind it.
 Load-bearing: a change that makes a doc wrong fixes it in the same branch.
 New feature: a `features/<name>.md`, a row in [features/index.md](features/index.md)
 and here. New subsystem: an `architecture/*.md` and its rows. New term:
-[glossary.md](glossary.md). New decision: [decisions.md](decisions.md).
+[glossary.md](glossary.md). New decision: `mise run decision new <slug>` in [decisions/](decisions/README.md).
 
-See the [decision register](decisions/INDEX.md) for rule ownership, rationale and evidence.
+See the [decision register](decisions/README.md) for rule ownership, rationale and evidence.
