@@ -23,6 +23,18 @@ and the Wayland lock have no stub, and the auth path is upstream's.
 `--check` fails under 98% of lines (`VEIL_COVERAGE_FLOOR`). QML is not
 line-measured (see [decisions.md](../decisions.md)).
 
+## PR comparison
+
+The read-only evidence job runs on relevant changes, including drafts.
+The workload is **Parse 100,000 four-output snapshot lists including Node startup**.
+The visual fixture is **Synthetic lock view with a fixed clock**. The report compares equal viewports and highlights changed pixels.
+Both revisions run with the same driver. After warm-up, eleven alternating
+runs per revision give median and p95 elapsed time and peak resident memory.
+Use the CI summary and the bot's `ci-comparison` artifact for investigation.
+These measurements neither approve changes nor trigger OCR.
+
 ## Sources
+
+- [Workflow](../../.github/workflows/evidence.yml), [paired measurements](../../.repo/evidence.py) and [workload](../../.repo/scenario.py)
 
 - `tests/`, [scripts/coverage.sh](../../scripts/coverage.sh), [vitest.config.mjs](../../vitest.config.mjs)
