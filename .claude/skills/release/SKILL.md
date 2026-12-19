@@ -53,11 +53,20 @@ and unlock. Run the full gate on the release commit before tagging.
 ## 5. Commit, tag, push
 
 ```bash
-git commit -am "[master] chore(release): x.y.z" -m "<two or three lines on the theme>"
+git commit -am "[master] chore(release): x.y.z" -m "<two or three lines on the theme>" \
+  -m "Decision: DEC-20261219-5aab4d" \
+  -m "Brain-unchanged: brain/architecture/overview.md | Only the version changed"
 BASE_REF=origin/master mise run gate || exit 1
 git tag -a vx.y.z -m vx.y.z
 git push origin master --follow-tags
 ```
+
+The `Decision:` line names
+[the release bump record](../../../brain/decisions/DEC-20261219-5aab4d-release-bump-files.md),
+which lists both version files, and the `Brain-unchanged:` line answers the
+impact map entry on the manifest. Without them the gate's decision and brain
+checks fail. A file that starts carrying the version joins the bump table and
+that record in the same branch.
 
 End the commit with the `Co-Authored-By` trailer. Push to `origin` only. Then
 wait for the mirror to carry the tag:
