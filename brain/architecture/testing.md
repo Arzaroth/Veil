@@ -28,6 +28,11 @@ line-measured (see [DEC-20261218-910ff1](../decisions/DEC-20261218-910ff1-covera
 The read-only evidence job runs on relevant changes, including drafts.
 The workload is **Parse 100,000 four-output snapshot lists including Node startup**.
 The visual fixture is **Synthetic lock view with a fixed clock**. The report compares equal viewports and highlights changed pixels.
+The driver compares the unique merge base with the PR head. The artifact keeps
+the original base and head IDs and records the merge base as `measured_base`.
+Each timed sample has 60 seconds before the driver stops its process group.
+CI selects Node 22 from the project tool configuration.
+
 Both revisions run with the same driver. After warm-up, eleven alternating
 runs per revision give median and p95 elapsed time and peak resident memory.
 Use the CI summary and the bot's `ci-comparison` artifact for investigation.
