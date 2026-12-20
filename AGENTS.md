@@ -143,11 +143,23 @@ Keep existing IDs. List records with `mise run decision index` without editing t
 - Maintain [contract paths](brain/impact.json) and source links. For a mapped
   change that leaves a page accurate, explain it in the commit body with
   `Brain-unchanged: brain/path.md | specific reason`.
-- Use the shared `babysit-pr` skill for branch preparation and hosted OCR.
-  Drafts skip review unless a maintainer requests that exact head. Check the
-  bot's `OCR / review` verdict. Baseline and CI comparisons give no review approval.
-  Stop after the initial review and one delta review. Review the current head's artifact and findings.
-  Coordinate shared CodeRabbit slots and batch fixes.
+- Use the shared `babysit-pr` skill and a topic branch for every change.
+  Open a PR on the GitHub mirror and make it ready for hosted OCR.
+  Coordinate shared review slots. Never land a draft or push work directly
+  to master. Publish only the verified PR integration to the primary.
+- Require the publisher's matching `OCR / review` report on the reviewed
+  SHA. Inspect scope, exclusions and findings. Require current CI and
+  `OCR / baseline` on the final head. Neither proves model review.
+- The two-attempt limit covers OCR across the PR, including failures.
+  A corrective push can cause an automatic CodeRabbit reaction. Respect
+  its shared slot and push without asking again when delivery is authorized.
+  Keep fixing verified defects after the last delta, especially High and
+  Critical findings from any reviewer. Coordinate one batch per head,
+  add regression evidence, run the gate and push the branch without asking
+  for another review. Recheck earlier findings and the full corrective diff
+  from the last reviewed SHA. Never waive required checks or approvals.
+  After a confirmed final review, verify fix-only commits directly and
+  report both SHAs. A missing verdict never proves exhaustion.
 - Push only to Forgejo origin. Target the Arzaroth/Veil GitHub mirror for PRs.
   After CI and review, merge locally with `--no-ff` on master, then push master
   to origin and verify that the GitHub PR is marked merged.
