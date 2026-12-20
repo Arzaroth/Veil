@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a Veil release - docs sweep (CHANGELOG, README, AGENTS.md, brain/), version bump in package.json and the plugin manifest, full gate, [master] chore(release) commit, annotated vX.Y.Z tag, push to Forgejo, wait for the GitHub mirror, then watch the Release workflow publish the archive and SHA256SUMS, and install it with the curl one-liner. Use when the user says "cut a release", "release 0.2.0", "ship a version" in this repository.
+description: Cut a Veil release - docs sweep (CHANGELOG, README, AGENTS.md, brain/), version bump in package.json and the plugin manifest, full gate, [<branch>] chore(release) commit, annotated vX.Y.Z tag, push to Forgejo, wait for the GitHub mirror, then watch the Release workflow publish the archive and SHA256SUMS, and install it with the curl one-liner. Use when the user says "cut a release", "release 0.2.0", "ship a version" in this repository.
 ---
 
 # Cutting a Veil release
@@ -10,14 +10,8 @@ release reaches GitHub.
 
 ## 1. Pre-flight
 
-- Never switch branches in the main checkout; the user works in it live.
-  Release from the master worktree, noting whether this run created it:
-
-  ```bash
-  MAIN=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
-  wt switch master && cd "$MAIN.worktrees/master" && git branch --show-current
-  ```
-- Tree clean, `git pull --ff-only`, every PR meant for the release merged
+- Leave the main checkout untouched. Use a clean Worktrunk release branch based on the latest `origin/master`.
+- Tree clean, every PR meant for the release merged
   (`gh pr list -R Arzaroth/Veil`).
 - `git config user.email` is `lekva+github@arzaroth.com`.
 - Previous version: `git describe --tags --abbrev=0` (none before 0.1.0).
@@ -30,7 +24,7 @@ release reaches GitHub.
 - `README.md`: features, configuration, install steps.
 - `AGENTS.md` / `brain/`: the `brain` skill's audit, scoped to what changed.
 - `ROADMAP.md`: tick or remove what shipped.
-- Commit as `[master] docs(release): ...` before the bump.
+- Commit as `[<branch>] docs(release): ...` before the bump.
 
 ## 3. Bump
 
@@ -53,12 +47,20 @@ and unlock. Run the full gate on the release commit before tagging.
 ## 5. Commit, tag, push
 
 ```bash
-git commit -am "[master] chore(release): x.y.z" -m "<two or three lines on the theme>" \
+git commit -am "[$(git branch --show-current)] chore(release): x.y.z" -m "<two or three lines on the theme>" \
   -m "Decision: DEC-20261219-5aab4d" \
   -m "Brain-unchanged: brain/architecture/overview.md | Only the version changed"
 BASE_REF=origin/master mise run gate || exit 1
-git tag -a vx.y.z -m vx.y.z
-git push origin master --follow-tags
+```
+
+Use babysit-pr to push the release branch to origin and open a ready PR
+on the GitHub mirror. Wait for CI, hosted OCR and required approvals.
+Integrate under AGENTS.md and verify the resulting master on both hosts.
+Check the integrated version and changelog and set `integrated_sha` to that exact commit.
+
+```bash
+git tag -a vx.y.z "${integrated_sha:?verify the merged release commit first}" -m vx.y.z || exit 1
+git push origin vx.y.z
 ```
 
 The `Decision:` line names
@@ -98,7 +100,7 @@ Then install it the way a user would, which also checks the `curl` path:
 curl -fsSL https://raw.githubusercontent.com/Arzaroth/Veil/master/scripts/install.sh | bash
 ```
 
-If the workflow fails after the tag is out: fix on master and cut the next
+If the workflow fails after the tag is out: fix through a PR and cut the next
 patch rather than moving a published tag.
 
 ## Done when
@@ -106,4 +108,4 @@ patch rather than moving a published tag.
 The tag is on Forgejo and GitHub, the release exists with `veil-x.y.z.tar.gz`
 and `SHA256SUMS`, its notes are the changelog section, and the `curl` install
 put that version in place. Report the version, the release URL and the
-one-line theme. Remove the master worktree only if this run created it.
+one-line theme. Remove the release worktree only if this run created it.
