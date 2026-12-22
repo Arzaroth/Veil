@@ -11,6 +11,9 @@ Use `mise run audit` to reproduce it locally. The gate and audit require full
 Git history. In a shallow clone, run `git fetch --unshallow` first.
 
 The gate fails if the branch has no commits beyond the comparison base.
+It also fails if the branch exceeds a file limit in
+[reviewers.json](../.repo/reviewers.json). See
+[DEC-20261222-b59916](decisions/DEC-20261222-b59916-reviewer-file-limits.md).
 On a fork, fetch the upstream target and set `BASE_REF` to that ref.
 For a full scan without a branch diff, use `mise run audit`.
 

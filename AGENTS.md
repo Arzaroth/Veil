@@ -134,6 +134,8 @@ Keep existing IDs. List records with `mise run decision index` without editing t
 - Commits: `[<branch>] type(scope): subject`, layered (mechanical, then
   behaviour, then tests and docs), each one green. End with the
   `Co-Authored-By` trailer.
+- Preserve layered commits with bracketed branch subjects.
+  Keep each branch within the [reviewer file limits](.repo/reviewers.json).
 - `CHANGELOG.md` `[Unreleased]` gets an entry for anything a user sees, in the
   same branch.
 - Install with `pnpm install --frozen-lockfile`. Use `mise run check` during
