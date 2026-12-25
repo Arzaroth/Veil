@@ -120,6 +120,18 @@ export function presentationEvent(before, after) {
         return `lock-not-presented: ${screens} gave up after ${checks} checks`;
     return "";
 }
+export function recoveryDue(state, authenticatingPassword) {
+    return state.phase === "failed" && !authenticatingPassword;
+}
+export function recoveryCommand(pluginDir, shellPid) {
+    const environment = ["WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "OMARCHY_PATH", "XDG_RUNTIME_DIR", "PATH"];
+    return [
+        "systemd-run", "--user", "--quiet", "--collect", "--unit=arzaroth-veil-recover-lock",
+        "--property=SuccessExitStatus=3",
+        ...environment.map((name) => `--setenv=${name}`),
+        `${pluginDir}/bin/recover-lock`, "restart", String(shellPid),
+    ];
+}
 const CLOCK_TOKEN = /'(?:[^']|'')*'?|AP|ap|A|a|([hHmsztdMyw])\1*|[^'APahHmsztdMyw]+/g;
 const CLOCK_EDGE = /^[\s,;|/·-]+|[\s,;|/·-]+$/g;
 function clockPartKind(token) {

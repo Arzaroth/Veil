@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import {
   PRESENT_CHECK_MS, PRESENT_CLOCK_GAP_MS, PRESENT_MIN_FRAMES, PRESENT_RETRY_MS, PRESENT_SPAN_MS, PRESENT_TICK_MS,
-  beginPresentation, frameReopensCheck, idlePresentation, pausePresentation, presentationEvent, stepPresentation,
-  surfacePresented, unpresentedScreens,
+  beginPresentation, frameReopensCheck, idlePresentation, pausePresentation, presentationEvent,
+  recoveryCommand, recoveryDue, stepPresentation, surfacePresented, unpresentedScreens,
 } from "../../src/Model.mts";
 
 const CHECKS = PRESENT_RETRY_MS.length + 1;
@@ -125,4 +125,22 @@ test("only a frame from a surface given up on reopens the check", () => {
   expect(frameReopensCheck(failed, "DP-2")).toBe(true);
   expect(frameReopensCheck(failed, "DP-1")).toBe(false);
   expect(frameReopensCheck({ ...failed, phase: "retrying" }, "DP-2")).toBe(false);
+});
+
+test("a new shell is due only once the checks are used up, and never under a password", () => {
+  for (const phase of ["idle", "checking", "retrying", "presented"]) {
+    expect(recoveryDue({ ...idlePresentation(), phase }, false)).toBe(false);
+  }
+  const failed = { ...idlePresentation(), phase: "failed" };
+  expect(recoveryDue(failed, false)).toBe(true);
+  expect(recoveryDue(failed, true)).toBe(false);
+});
+
+test("the helper runs in a unit of its own, for this shell", () => {
+  const command = recoveryCommand("/veil", 4242);
+  expect(command.slice(0, 2)).toEqual(["systemd-run", "--user"]);
+  expect(command).toContain("--unit=arzaroth-veil-recover-lock");
+  expect(command).toContain("--property=SuccessExitStatus=3");
+  expect(command).toContain("--setenv=WAYLAND_DISPLAY");
+  expect(command.slice(-3)).toEqual(["/veil/bin/recover-lock", "restart", "4242"]);
 });

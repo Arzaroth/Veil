@@ -85,7 +85,7 @@ test("a second IPC lock cancels the fade until a new success", () => {
   const lock = service({
     lockRequested: true, passwordPamConfigured: true, sessionLock: { locked: true, secure: false },
     strandedLock: false, unlocking: false, unlockFadeTimer: timer, publishSessionLocked: vi.fn(),
-    sessionLockStabilizeTimer: stopped, pendingSessionLockTimer: stopped, idleBlankTimer: stopped,
+    sessionLockStabilizeTimer: stopped, pendingSessionLockTimer: stopped, idleBlankTimer: stopped, forgetRecoveryProc: { running: false },
     resetAuthenticationState: vi.fn(), fingerprintConfigured: true, startFingerprint: vi.fn(), armBlankTimer: vi.fn(),
     noteSleepRequested: vi.fn(), runWake: vi.fn(), logEvent: vi.fn(),
   }, "currentlyLocked", "syncSessionLocked", "finishUnlock", "releaseLock", "cancelUnlock");
@@ -103,7 +103,9 @@ test("a second IPC lock cancels the fade until a new success", () => {
   lock.finishUnlock();
   expect(timer.running).toBe(true);
   expect(lock.publishSessionLocked).not.toHaveBeenCalled();
+  expect(lock.forgetRecoveryProc.running).toBe(false);
   lock.releaseLock();
+  expect(lock.forgetRecoveryProc.running).toBe(true);
   expect(lock.currentlyLocked()).toBe(false);
   expect(lock.publishSessionLocked).toHaveBeenCalledWith(false);
 });
@@ -319,8 +321,27 @@ test("a lock after one that did not present takes no snapshot", () => {
   expect(lock.snapshotProc.running).toBe(true);
 });
 
+test("a lock given up on asks the helper for a new shell once at a time", () => {
+  expect(extract(/(onRecoveryDueChanged: .*)/)).toBe("onRecoveryDueChanged: if (recoveryDue) startRecovery()");
+  expect(extract(/recoveryDue: (.*)/)).toBe("Model.recoveryDue(presentationWatch.presentation, authenticatingPassword)");
+  const lock = service({ recoverProc: { running: false }, logEvent: vi.fn() }, "startRecovery");
+  lock.startRecovery();
+  expect(lock.recoverProc.running).toBe(true);
+  lock.startRecovery();
+  expect(lock.logEvent).toHaveBeenCalledOnce();
+});
+
+test("only an unlock forgets that the shell was restarted", () => {
+  expect(qml.match(/forgetRecoveryProc\.running = true/g)).toHaveLength(1);
+  expect(extract(/(function releaseLock\(\) \{[\s\S]*?\n  \})/)).toContain("forgetRecoveryProc.running = true");
+  expect(qml.match(/releaseLock\(\)/g)).toHaveLength(2);
+  const helper = readFileSync(new URL("../../omarchy/arzaroth.veil/bin/recover-lock", import.meta.url), "utf8");
+  expect(helper).not.toMatch(/unlock[-_]session|lock release|loginctl (un)?lock/);
+});
+
 test("the presentation watch never touches the lock or its authentication", () => {
   const watch = extract(/(PresentationWatch \{[\s\S]*?\n  \})/);
+  expect(watch).toContain("locked: root.lockRequested && sessionLock.secure && !root.unlocking");
   expect(watch).toContain("onReported: function(event) { root.logEvent(event) }");
   const plugin = (file) => readFileSync(new URL("../../omarchy/arzaroth.veil/" + file, import.meta.url), "utf8");
   for (const file of ["PresentationWatch.qml", "FrameProbe.qml"]) {

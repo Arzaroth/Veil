@@ -1,0 +1,104 @@
+#!/bin/bash
+# Replaces a shell whose lock stopped drawing. Hyprland keeps the session locked
+# while it has no lock client, and nothing here ever asks it to unlock.
+set -uo pipefail
+umask 077
+
+stamp="${XDG_RUNTIME_DIR:?}/arzaroth-veil-restarted"
+
+say() { printf 'lock-recovery: %s\n' "$1"; }
+
+decline() {
+  say "not restarting the shell, $1"
+  exit 3
+}
+
+lock_status() { omarchy-shell lock status 2>/dev/null; }
+
+dead_delay() { hyprctl -j getoption misc:lockdead_screen_delay 2>/dev/null | jq -r '.int // empty' 2>/dev/null; }
+
+set_dead_delay() {
+  hyprctl eval "hl.config({ misc = { lockdead_screen_delay = $1 } })" >/dev/null 2>&1
+  [[ $(dead_delay) == "$1" ]] && return
+  hyprctl keyword misc:lockdead_screen_delay "$1" >/dev/null 2>&1
+  [[ $(dead_delay) == "$1" ]]
+}
+
+restart() {
+  local pid="$1" status monitors session launcher delay tool attempt
+
+  for tool in hyprctl jq loginctl omarchy-hyprland-session-locked omarchy-shell omarchy-restart-shell; do
+    command -v "$tool" >/dev/null || decline "$tool is missing"
+  done
+  [[ $pid =~ ^[1-9][0-9]*$ && $(cat "/proc/$pid/comm" 2>/dev/null) =~ ^(quickshell|qs)$ ]] ||
+    decline "process $pid is not the shell"
+  [[ ! -e $stamp ]] || decline "it was already restarted once for this lock"
+
+  session=$(loginctl show-user "$UID" -p Display --value 2>/dev/null)
+  [[ -n $session && $(loginctl show-session "$session" -p Active --value 2>/dev/null) == "yes" ]] ||
+    decline "the session is not on screen"
+  hyprctl -j getoption misc:allow_session_lock_restore 2>/dev/null | jq -e '.bool == true or .int == 1' >/dev/null ||
+    decline "Hyprland would not let a new shell take the lock over"
+  omarchy-hyprland-session-locked || decline "Hyprland does not report the session as locked"
+
+  status=$(lock_status)
+  jq -e '.secure == true and .presentation == "failed"' <<<"$status" >/dev/null 2>&1 ||
+    decline "the lock no longer reports a failed presentation"
+  monitors=$(hyprctl -j monitors 2>/dev/null)
+  jq -e --argjson status "$status" \
+    'any(.[]; .name as $name | .dpmsStatus == true and .disabled != true and ($status.unpresented | index($name) != null))' \
+    <<<"$monitors" >/dev/null 2>&1 || decline "no monitor that is on is missing the lock"
+
+  launcher=$(awk '/^PPid:/ { print $2 }' "/proc/$pid/status" 2>/dev/null)
+  delay=$(dead_delay)
+  [[ $delay =~ ^[0-9]+$ ]] || decline "Hyprland's lockdead_screen_delay is unknown"
+  (set -C && printf '%s\n' "$delay" >"$stamp") 2>/dev/null || decline "the restart could not be recorded"
+  # Until a new lock client is up, Hyprland draws the windows for this long.
+  set_dead_delay 0 || {
+    forget
+    decline "Hyprland could show the windows while the lock changes hands"
+  }
+
+  say "restarting the shell, no lock on $(jq -r '.unpresented | join(",")' <<<"$status")"
+  # SIGKILL so no shutdown code can release the lock, and before the launcher,
+  # which passes a SIGTERM on to a shell that is still alive.
+  kill -KILL "$pid" || {
+    say "the shell could not be stopped"
+    exit 1
+  }
+  [[ $(tr '\0' ' ' <"/proc/$launcher/cmdline") == *"/omarchy-launch-shell "* ]] 2>/dev/null && kill -TERM "$launcher"
+  for ((attempt = 0; attempt < 50; attempt++)); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+
+  for attempt in 1 2; do
+    if omarchy-restart-shell || jq -e '.secure == true' <<<"$(lock_status)" >/dev/null 2>&1; then
+      say "a new shell holds the lock"
+      exit 0
+    fi
+    say "omarchy-restart-shell failed, attempt $attempt of 2"
+    sleep 1
+  done
+  exit 1
+}
+
+forget() {
+  local delay
+  [[ -e $stamp ]] || return 0
+  delay=$(<"$stamp")
+  [[ $delay =~ ^[0-9]+$ ]] && set_dead_delay "$delay"
+  rm -f "$stamp"
+}
+
+case "${1:-}" in
+restart)
+  restart "${2:-}"
+  ;;
+forget)
+  forget
+  ;;
+*)
+  exit 2
+  ;;
+esac

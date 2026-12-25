@@ -159,6 +159,21 @@ export function presentationEvent(before: Presentation, after: Presentation): st
   return "";
 }
 
+export function recoveryDue(state: Presentation, authenticatingPassword: boolean): boolean {
+  return state.phase === "failed" && !authenticatingPassword;
+}
+
+// Its own unit, since the helper has to outlive the shell it stops.
+export function recoveryCommand(pluginDir: string, shellPid: number): string[] {
+  const environment = ["WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE", "OMARCHY_PATH", "XDG_RUNTIME_DIR", "PATH"];
+  return [
+    "systemd-run", "--user", "--quiet", "--collect", "--unit=arzaroth-veil-recover-lock",
+    "--property=SuccessExitStatus=3",
+    ...environment.map((name) => `--setenv=${name}`),
+    `${pluginDir}/bin/recover-lock`, "restart", String(shellPid),
+  ];
+}
+
 export interface ClockFormats {
   readonly time: string;
   readonly date: string;
