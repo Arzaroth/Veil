@@ -25,6 +25,8 @@ PLUGIN_ID="arzaroth.veil"
 STOCK_ID="omarchy.lock"
 PLUGIN_SRC="${REPO_DIR:-/nonexistent}/omarchy/$PLUGIN_ID"
 PLUGIN_DIR="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
+COMMAND="$PLUGIN_DIR/bin/veil"
+COMMAND_LINK="$HOME/.local/bin/veil"
 
 if [[ -t 1 ]]; then B="\033[0;34m"; G="\033[0;32m"; Y="\033[0;33m"; R="\033[0;31m"; Z="\033[0m"; else B=""; G=""; Y=""; R=""; Z=""; fi
 info()    { printf '%b\n' "${B}$*${Z}"; }
@@ -71,11 +73,22 @@ restart_shell() {
   omarchy-restart-shell >/dev/null 2>&1 || warn "Could not restart the shell - run 'omarchy-restart-shell' yourself."
 }
 
+link_command() {
+  if [[ -e $COMMAND_LINK || -L $COMMAND_LINK ]] && [[ "$(readlink "$COMMAND_LINK")" != "$COMMAND" ]]; then
+    warn "$COMMAND_LINK is not Veil's, so it was left alone. Update with $COMMAND --update"
+    return
+  fi
+  if ! { mkdir -p "$(dirname "$COMMAND_LINK")" && ln -sfn "$COMMAND" "$COMMAND_LINK"; }; then
+    warn "Could not create $COMMAND_LINK. Update with $COMMAND --update"
+  fi
+}
+
 if [[ $MODE == uninstall ]]; then
   info "Giving the lock back to $STOCK_ID..."
   omarchy-plugin-enable "$STOCK_ID"
   omarchy-plugin-disable "$PLUGIN_ID" >/dev/null 2>&1 || true
   rm -rf "$PLUGIN_DIR"
+  if [[ "$(readlink "$COMMAND_LINK")" == "$COMMAND" ]]; then rm -f "$COMMAND_LINK"; fi
   omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
   restart_shell
   success "Veil removed."
@@ -124,6 +137,7 @@ info "Installing the plugin to $PLUGIN_DIR"
 mkdir -p "$(dirname "$PLUGIN_DIR")"
 rm -rf "$PLUGIN_DIR"
 cp -aL "$PLUGIN_SRC" "$PLUGIN_DIR"
+cp -L "$SELF" "$PLUGIN_DIR/bin/install.sh"
 omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
 
 known=0
@@ -157,10 +171,12 @@ if ! omarchy-plugin-disable "$STOCK_ID"; then
   exit 1
 fi
 
+link_command
 restart_shell
 
 success "Done."
 echo
 echo "Try it:     omarchy-shell lock preview   (click to close)"
 echo "Lock:       omarchy system lock"
+echo "Update:     veil --update"
 echo "Undo:       scripts/install.sh --uninstall"
