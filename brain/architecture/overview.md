@@ -12,6 +12,7 @@ session lock and creates one `LockView` per monitor on lock.
 | `Model.mjs` | Veil, compiled from `src/Model.mts` | Pure functions and constants the QML calls |
 | `FingerprintModel.js` | upstream, unchanged | Fingerprint retry and availability model |
 | `poster.sh` | upstream, unchanged | Poster frame for video wallpapers |
+| `PresentationWatch.qml`, `FrameProbe.qml` | Veil | Check that each lock surface keeps drawing |
 | `bin/snapshot` | Veil | Captures each monitor with `grim`, and cleans up |
 | `qmldir` | Veil | Declares the plugin directory to Quickshell |
 | `NOTICE` | | Omarchy's MIT notice, shipped with the plugin |

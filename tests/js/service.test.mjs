@@ -242,3 +242,48 @@ test("a returning screen before lid wake recovers the reader and the resume dead
   expect(lock.idleBlankTimer.interval).toBe(15000);
   expect(lock.wakeProcess.running).toBe(true);
 });
+
+test("status adds the presentation without changing what restart-shell reads", () => {
+  const handler = extract(/function status\(\): string \{([\s\S]*?)\n    \}/);
+  const root = {
+    currentlyLocked: () => true, lockRequested: true, pendingSessionLock: false, realScreenCount: () => 2,
+    passwordPamConfigured: true, fingerprintConfigured: false, fingerprintUnavailable: false, authenticating: false,
+    lastEvent: "secure=true", lastEventAt: "now",
+  };
+  const presentationWatch = { presentation: { phase: "failed", attempt: 4, missing: ["DP-1"] } };
+  const context = { root, presentationWatch, sessionLock: { locked: true, secure: true } };
+  const status = () => JSON.parse(runInNewContext("(function () {" + handler + "})()", context));
+  expect(status()).toEqual({
+    locked: true, requested: true, pending: false, sessionLocked: true, secure: true, realScreens: 2,
+    passwordPam: true, fingerprint: false, fingerprintUnavailable: false, authenticating: false,
+    lastEvent: "secure=true", lastEventAt: "now",
+    presented: false, presentation: "failed", presentAttempt: 4, unpresented: ["DP-1"],
+  });
+  presentationWatch.presentation = { phase: "presented", attempt: 1, missing: [] };
+  expect(status()).toMatchObject({ secure: true, requested: true, presented: true, unpresented: [] });
+});
+
+test("a lock after one that did not present takes no snapshot", () => {
+  const lock = service({
+    snapshotEpoch: 3, snapshotFiles: { "DP-1": "/old.jpg" }, snapshotProc: { running: false }, pluginDir: "/veil",
+    presentationWatch: { presentation: { suspect: true } }, logEvent: vi.fn(), Quickshell: { screens: [{ name: "DP-1" }] },
+    Model: { screenNames: () => ["DP-1"], snapshotCommand: () => ["snapshot"] },
+  }, "captureSnapshots");
+  lock.captureSnapshots();
+  expect(lock.snapshotProc.running).toBe(false);
+  expect(lock.snapshotFiles).toEqual({});
+  expect(lock.snapshotEpoch).toBe(4);
+  expect(lock.logEvent).toHaveBeenCalledOnce();
+  lock.presentationWatch.presentation.suspect = false;
+  lock.captureSnapshots();
+  expect(lock.snapshotProc.running).toBe(true);
+});
+
+test("the presentation watch never touches the lock or its authentication", () => {
+  const watch = extract(/(PresentationWatch \{[\s\S]*?\n  \})/);
+  expect(watch).toContain("onReported: function(event) { root.logEvent(event) }");
+  const plugin = (file) => readFileSync(new URL("../../omarchy/arzaroth.veil/" + file, import.meta.url), "utf8");
+  for (const file of ["PresentationWatch.qml", "FrameProbe.qml"]) {
+    expect(plugin(file)).not.toMatch(/sessionLock|Pam|releaseLock|onSceneGraphError|visible\s*[:=]/);
+  }
+});

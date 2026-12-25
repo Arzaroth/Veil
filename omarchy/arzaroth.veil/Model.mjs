@@ -54,6 +54,72 @@ export function parseSnapshots(text) {
     }
     return files;
 }
+export const PRESENT_MIN_FRAMES = 5;
+export const PRESENT_SPAN_MS = 1000;
+export const PRESENT_CHECK_MS = 3000;
+export const PRESENT_TICK_MS = 150;
+export const PRESENT_CLOCK_GAP_MS = 2000;
+export const PRESENT_RETRY_MS = [1000, 3000, 9000];
+export function idlePresentation(previous) {
+    var _a;
+    return { phase: "idle", attempt: 0, dueMs: 0, tickMs: 0, missing: [], reported: false, suspect: (_a = previous === null || previous === void 0 ? void 0 : previous.suspect) !== null && _a !== void 0 ? _a : false };
+}
+function withChanges(state, changes) {
+    return Object.assign({}, state, changes);
+}
+export function beginPresentation(previous, nowMs) {
+    const attempt = previous.phase === "idle" ? previous.attempt + 1 : 1;
+    return withChanges(previous, { phase: "checking", attempt, dueMs: nowMs + PRESENT_CHECK_MS, tickMs: nowMs, missing: [] });
+}
+export function pausePresentation(previous) {
+    if (previous.phase !== "checking" && previous.phase !== "retrying")
+        return previous;
+    const attempt = previous.phase === "checking" ? previous.attempt - 1 : previous.attempt;
+    return withChanges(previous, { phase: "idle", attempt, dueMs: 0 });
+}
+export function surfacePresented(surface) {
+    return surface.frames >= PRESENT_MIN_FRAMES && surface.lastMs - surface.firstMs >= PRESENT_SPAN_MS;
+}
+export function unpresentedScreens(screens, surfaces) {
+    return screens.filter((name) => !surfaces.some((surface) => surface.name === name && surfacePresented(surface)));
+}
+export function stepPresentation(state, screens, surfaces, nowMs) {
+    if (state.phase !== "checking" && state.phase !== "retrying")
+        return state;
+    const sinceTick = nowMs - state.tickMs;
+    if (screens.length === 0 || sinceTick < 0 || sinceTick > PRESENT_CLOCK_GAP_MS)
+        return beginPresentation(state, nowMs);
+    if (state.phase === "retrying") {
+        if (nowMs < state.dueMs)
+            return withChanges(state, { tickMs: nowMs });
+        return withChanges(state, { phase: "checking", attempt: state.attempt + 1, dueMs: nowMs + PRESENT_CHECK_MS, tickMs: nowMs });
+    }
+    const missing = unpresentedScreens(screens, surfaces);
+    if (missing.length === 0)
+        return withChanges(state, { phase: "presented", tickMs: nowMs, missing, reported: true, suspect: false });
+    if (nowMs < state.dueMs)
+        return withChanges(state, { tickMs: nowMs, missing });
+    const delay = PRESENT_RETRY_MS[state.attempt - 1];
+    if (delay === undefined)
+        return withChanges(state, { phase: "failed", tickMs: nowMs, missing, reported: false, suspect: true });
+    return withChanges(state, { phase: "retrying", dueMs: nowMs + delay, tickMs: nowMs, missing, reported: false, suspect: true });
+}
+export function frameReopensCheck(state, name) {
+    return state.phase === "failed" && state.missing.indexOf(name) >= 0;
+}
+export function presentationEvent(before, after) {
+    if (before.phase === after.phase)
+        return "";
+    const checks = PRESENT_RETRY_MS.length + 1;
+    const screens = after.missing.join(",");
+    if (after.phase === "presented")
+        return before.reported ? "" : `lock-presented: check=${after.attempt}/${checks}`;
+    if (after.phase === "retrying")
+        return `lock-not-presented: ${screens} check=${after.attempt}/${checks}`;
+    if (after.phase === "failed")
+        return `lock-not-presented: ${screens} gave up after ${checks} checks`;
+    return "";
+}
 const CLOCK_TOKEN = /'(?:[^']|'')*'?|AP|ap|A|a|([hHmsztdMyw])\1*|[^'APahHmsztdMyw]+/g;
 const CLOCK_EDGE = /^[\s,;|/·-]+|[\s,;|/·-]+$/g;
 function clockPartKind(token) {

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Veil checks that the lock screen keeps drawing on every monitor. If one
+  stops, it is logged as `lock-not-presented` and `omarchy-shell lock status`
+  shows it in the new `presented`, `presentation`, `presentAttempt` and
+  `unpresented` fields. Veil checks again three times, but it cannot redraw a
+  monitor that stopped for good. The next locks skip the window snapshot until
+  one draws normally.
+
 ### Fixed
 
 - The plugin ships a `qmldir`, so Quickshell no longer warns that the plugin folder is outside its config folder.
