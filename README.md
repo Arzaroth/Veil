@@ -41,11 +41,18 @@ curl -fsSL https://raw.githubusercontent.com/Arzaroth/Veil/master/scripts/instal
 That downloads the latest release, checks it against the release's
 `SHA256SUMS`, copies the plugin into `~/.config/omarchy/plugins/`, enables
 it, disables Omarchy's `omarchy.lock`, and restarts the shell (lock services
-only load on a restart). Run it again to update. Options go after
-`bash -s --`: `--version X.Y.Z` for a given release, `--no-restart`.
+only load on a restart). It also links the `veil` command into `~/.local/bin`.
+Options go after `bash -s --`: `--version X.Y.Z` for a given release, `--no-restart`.
 
 From a checkout, `scripts/install.sh` installs that checkout instead
 (`--release` to install the latest release from it).
+
+```bash
+veil --update        # install the latest release and restart the shell
+veil --check-update  # is there a newer one? prints the versions as JSON
+```
+
+Veil 0.3.0 and older have no `veil` command: run the install line once more.
 
 ```bash
 omarchy-shell lock preview      # the lock screen without locking (click to close)
