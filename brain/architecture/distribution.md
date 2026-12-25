@@ -44,7 +44,9 @@ Without a checkout around it (piped from `curl`), or with `--release` or
 [`bin/veil`](../../omarchy/arzaroth.veil/bin/veil) reads the installed version
 from the plugin's `manifest.json` and the latest from the GitHub API.
 `--check-update` prints both as JSON. `--update` stops if nothing newer is out,
-and never downgrades. Otherwise it runs the installed `bin/install.sh` with
+and never downgrades. The installer keeps a `.unfinished` file in the plugin
+from the copy until the lock swap succeeds; while it is there, `--update`
+installs the same version again. Otherwise it runs the installed `bin/install.sh` with
 `--version`, so the download, the checksum and the lock swap are the ones
 above. Nothing checks for updates on its own.
 
