@@ -64,6 +64,101 @@ export function parseSnapshots(text: string | null | undefined): SnapshotFiles {
   return files;
 }
 
+// A failed eglSwapBuffers still emits frameSwapped, but its frame callback never
+// arrives, so Qt stops drawing the window two or three frames later. Only frames
+// that keep coming show that the compositor took the earlier ones.
+export const PRESENT_MIN_FRAMES = 5;
+export const PRESENT_SPAN_MS = 1000;
+export const PRESENT_CHECK_MS = 3000;
+export const PRESENT_TICK_MS = 150;
+export const PRESENT_CLOCK_GAP_MS = 2000;
+export const PRESENT_RETRY_MS: ReadonlyArray<number> = [1000, 3000, 9000];
+
+export type PresentationPhase = "idle" | "checking" | "retrying" | "presented" | "failed";
+
+export interface SurfaceFrames {
+  readonly name: string;
+  readonly frames: number;
+  readonly firstMs: number;
+  readonly lastMs: number;
+}
+
+export interface Presentation {
+  readonly phase: PresentationPhase;
+  readonly attempt: number;
+  readonly dueMs: number;
+  readonly tickMs: number;
+  readonly missing: ReadonlyArray<string>;
+  readonly reported: boolean;
+  readonly suspect: boolean;
+}
+
+export function idlePresentation(previous?: Presentation | null): Presentation {
+  return { phase: "idle", attempt: 0, dueMs: 0, tickMs: 0, missing: [], reported: false, suspect: previous?.suspect ?? false };
+}
+
+function withChanges(state: Presentation, changes: Partial<Presentation>): Presentation {
+  return Object.assign({}, state, changes);
+}
+
+export function beginPresentation(previous: Presentation, nowMs: number): Presentation {
+  const attempt = previous.phase === "idle" ? previous.attempt + 1 : 1;
+  return withChanges(previous, { phase: "checking", attempt, dueMs: nowMs + PRESENT_CHECK_MS, tickMs: nowMs, missing: [] });
+}
+
+// A blank cannot settle a check, and a verdict already reached outlives it. The
+// checks already missed still count, or a short blank_after would hide a failure.
+export function pausePresentation(previous: Presentation): Presentation {
+  if (previous.phase !== "checking" && previous.phase !== "retrying") return previous;
+  const attempt = previous.phase === "checking" ? previous.attempt - 1 : previous.attempt;
+  return withChanges(previous, { phase: "idle", attempt, dueMs: 0 });
+}
+
+export function surfacePresented(surface: SurfaceFrames): boolean {
+  return surface.frames >= PRESENT_MIN_FRAMES && surface.lastMs - surface.firstMs >= PRESENT_SPAN_MS;
+}
+
+export function unpresentedScreens(screens: ReadonlyArray<string>, surfaces: ReadonlyArray<SurfaceFrames>): string[] {
+  return screens.filter((name) => !surfaces.some((surface) => surface.name === name && surfacePresented(surface)));
+}
+
+export function stepPresentation(
+  state: Presentation,
+  screens: ReadonlyArray<string>,
+  surfaces: ReadonlyArray<SurfaceFrames>,
+  nowMs: number,
+): Presentation {
+  if (state.phase !== "checking" && state.phase !== "retrying") return state;
+  // Timers stand still through a suspend, so an overdue check saw no frames.
+  const sinceTick = nowMs - state.tickMs;
+  if (screens.length === 0 || sinceTick < 0 || sinceTick > PRESENT_CLOCK_GAP_MS) return beginPresentation(state, nowMs);
+  if (state.phase === "retrying") {
+    if (nowMs < state.dueMs) return withChanges(state, { tickMs: nowMs });
+    return withChanges(state, { phase: "checking", attempt: state.attempt + 1, dueMs: nowMs + PRESENT_CHECK_MS, tickMs: nowMs });
+  }
+  const missing = unpresentedScreens(screens, surfaces);
+  if (missing.length === 0) return withChanges(state, { phase: "presented", tickMs: nowMs, missing, reported: true, suspect: false });
+  if (nowMs < state.dueMs) return withChanges(state, { tickMs: nowMs, missing });
+  const delay = PRESENT_RETRY_MS[state.attempt - 1];
+  if (delay === undefined) return withChanges(state, { phase: "failed", tickMs: nowMs, missing, reported: false, suspect: true });
+  return withChanges(state, { phase: "retrying", dueMs: nowMs + delay, tickMs: nowMs, missing, reported: false, suspect: true });
+}
+
+// A stalled window swaps no frame, so one from a surface given up on is news.
+export function frameReopensCheck(state: Presentation, name: string): boolean {
+  return state.phase === "failed" && state.missing.indexOf(name) >= 0;
+}
+
+export function presentationEvent(before: Presentation, after: Presentation): string {
+  if (before.phase === after.phase) return "";
+  const checks = PRESENT_RETRY_MS.length + 1;
+  const screens = after.missing.join(",");
+  if (after.phase === "presented") return before.reported ? "" : `lock-presented: check=${after.attempt}/${checks}`;
+  if (after.phase === "retrying") return `lock-not-presented: ${screens} check=${after.attempt}/${checks}`;
+  if (after.phase === "failed") return `lock-not-presented: ${screens} gave up after ${checks} checks`;
+  return "";
+}
+
 export interface ClockFormats {
   readonly time: string;
   readonly date: string;
