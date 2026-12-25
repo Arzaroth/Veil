@@ -17,6 +17,8 @@ doc lands in `brain/features/`.
   `brain/features/settings.md`).
 - [x] Releases and the `curl | bash` installer (was M2, see
   `brain/architecture/distribution.md`).
+- [x] `veil --update` and `--check-update`, since 0.4.0 (see
+  `brain/architecture/distribution.md`).
 
 ## Later
 
