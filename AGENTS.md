@@ -81,6 +81,22 @@ before Hyprland shows them; a fade started at creation played mostly unseen
 and read as a jump from the windows to a blurred wallpaper. The harness
 (`tests/qml/lockview.qml`) asserts nothing is revealed before `presented`.
 
+## A lock that stops drawing is reported, never unlocked
+
+`secure` does not mean the lock is visible. `PresentationWatch` checks that each
+lock surface keeps drawing and reports it in the log and `lock status`
+([brain/features/presentation.md](brain/features/presentation.md)).
+
+- The watch and `FrameProbe` never touch `sessionLock` or PAM, and never hide a
+  lock window: showing it again aborts the shell. `tests/js/service.test.mjs`
+  checks both files.
+- `frameSwapped` also fires for a failed swap. Judge a surface by frames that
+  keep coming, never by one (`tests/js/presentation.test.mjs`).
+- Do not handle a lock window's `sceneGraphError`. Unhandled, it aborts the
+  shell and the restarted one locks again; handled, the lock stays blank.
+- The existing `lock status` fields keep their meaning: `omarchy-restart-shell`
+  reads `.secure` and `.requested`.
+
 ## Model.mjs is generated, and committed
 
 `src/Model.mts` is the source; `pnpm build` compiles it to
@@ -92,7 +108,8 @@ job fails when they disagree. Never edit `Model.mjs` by hand.
 ## QML's engine accepts ES2018, not everything TypeScript emits
 
 `tsconfig.json` targets ES2018 so `tsc` lowers newer syntax. QML's V4 engine
-rejected `catch {}` without a binding (ES2019) with a syntax error, and a
+rejected `catch {}` without a binding (ES2019) and object spread (`{ ...a }`,
+ES2018, so `tsc` keeps it; use `Object.assign`) with a syntax error, and a
 `Model.mjs` that does not parse takes the whole lock view down with it. Do not
 raise the target without loading the result in `tests/qml/run.sh`, which
 imports `Model.mjs` the way the shell does.
