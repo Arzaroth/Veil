@@ -23,6 +23,9 @@ reverse. Password and fingerprint checks are Omarchy's own, unchanged.
   takes over. A new lock request during the fade keeps the session locked.
 - **Faster to lock**: 150 ms between the request and the lock instead of
   500 ms, unless monitors are being plugged or unplugged.
+- **Stays visible**: if the lock screen stops drawing, usually after a graphics
+  driver error, Veil restarts Omarchy's shell once and locks again. The session
+  stays locked. The bar closes and comes back.
 - **Blanking** defaults to 30 s, including after a media key wakes the screen.
   Opening the lid or resuming from sleep wakes the display and resumes
   fingerprint checks. Lid wake requires Omarchy to send `omarchy-shell lock wake`.
