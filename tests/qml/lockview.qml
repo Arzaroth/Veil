@@ -58,6 +58,24 @@ Item {
             check.equal("reduced motion keeps the field still", find(view, "passwordField").transform[0].x, 0)
             Style.reduceMotion = false
             view.failedAttempts = 0
+            view.fingerprintConfigured = true
+            const icon = find(view, "fingerprintIndicator")
+            const idleColor = icon.color.toString()
+            view.fingerprintScanning = true
+            check.equal("a finger on the reader reads as checking", find(view, "passwordPlaceholder").text, "lock.checking")
+            check.ok("and lights the icon", icon.color.toString() !== idleColor)
+            view.fingerprintRejected = true
+            view.fingerprintRejectCount = 1
+            view.fingerprintScanning = false
+            check.equal("a rejected finger turns the icon to the error colour", icon.color.toString(), "#dc322f")
+        } },
+        { after: 90, run: function () {
+            const icon = find(view, "fingerprintIndicator")
+            check.ok("and dips it", icon.opacity < 1)
+            view.fingerprintRejected = false
+            view.fingerprintRejectCount = 0
+            check.equal("a reset draws the icon whole", icon.opacity, 1)
+            view.fingerprintConfigured = false
             check.equal("the name is the capitalized login", view.displayName, "Arzaroth")
             check.equal("the info line has the battery and the lock time", view.infoText, "󰁹 80%   ·   locked 3m")
             check.equal("nothing is revealed before the compositor shows the lock", view.reveal, 0)

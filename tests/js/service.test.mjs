@@ -161,10 +161,10 @@ test("only a ready desktop still can replace the per-output preload during a loc
 });
 
 test("idle after a media key only blanks an idle lock without a pending countdown", () => {
-  const state = { lockRequested: true, authenticatingPassword: false, runBlank: vi.fn() };
+  const state = { lockRequested: true, authenticatingPassword: false, fingerprintPaused: false, runBlank: vi.fn(), runWake: vi.fn() };
   const ctx = { isIdle: true, root: state, idleBlankTimer: { running: true } };
   const handler = extract(/onIsIdleChanged: \{([\s\S]*?)\n    \}/);
-  const idle = () => runInNewContext(handler, ctx);
+  const idle = () => runInNewContext("(function () {" + handler + "})()", ctx);
   idle();
   ctx.idleBlankTimer.running = false;
   state.authenticatingPassword = true;
@@ -176,6 +176,24 @@ test("idle after a media key only blanks an idle lock without a pending countdow
   state.lockRequested = true;
   idle();
   expect(state.runBlank).toHaveBeenCalledOnce();
+  ctx.isIdle = false;
+  idle();
+  expect(state.runWake).not.toHaveBeenCalled();
+  state.fingerprintPaused = true;
+  idle();
+  expect(state.runWake).toHaveBeenCalledOnce();
+});
+
+test("the blank countdown leaves the blank to the idle monitor while input is active", () => {
+  const handler = extract(/property double resumeUntil: 0\n    onTriggered: \{([\s\S]*?)\n    \}/);
+  const root = { lockRequested: true, authenticatingPassword: false, armBlankTimer: vi.fn(), runBlank: vi.fn() };
+  const context = { root, Date: { now: () => 1000 }, armedAt: 0, interval: 1000, resumeMs: 15000, lockIdleMonitor: { enabled: true, isIdle: false } };
+  const fire = () => runInNewContext("(function () {" + handler + "})()", context);
+  fire();
+  expect(root.runBlank).not.toHaveBeenCalled();
+  context.lockIdleMonitor.isIdle = true;
+  fire();
+  expect(root.runBlank).toHaveBeenCalledOnce();
 });
 
 test("lock wake lets the lid helper handle an unlocked session", () => {
@@ -217,6 +235,7 @@ test("relocking restarts an unresolved fingerprint enrollment probe", () => {
   const lock = service({
     unlockFadeTimer: timer, fingerprintRecheckTimer: { running: true, stop() { this.running = false; } },
     fingerprintRetryTimer: timer, fingerprintReachTimer: timer, fingerprintResumeTimer: timer,
+    fingerprintScanTimer: timer, fingerprintRejectTimer: timer,
     passwordPam: { active: false }, fingerprintPam: { active: false },
     armBlankTimer: vi.fn(), fingerprintConfigured: false, fingerprintCheckProc: { running: false },
   }, "resetAuthenticationState", "cancelUnlock", "refreshFingerprintStatus");
@@ -241,6 +260,27 @@ test("a returning screen before lid wake recovers the reader and the resume dead
   expect(lock.fingerprintRetryTimer.interval).toBe(FingerprintModel.MATCH_RETRY_MS);
   expect(lock.idleBlankTimer.interval).toBe(15000);
   expect(lock.wakeProcess.running).toBe(true);
+});
+
+test("a finger on the reader scans during the lock's own attempt and holds the blank", () => {
+  const present = "/net/reactivated/Fprint/Device/0: org.freedesktop.DBus.Properties.PropertiesChanged ('net.reactivated.Fprint.Device', {'finger-present': <true>}, @as [])";
+  const timer = () => ({ stop: vi.fn(), restart: vi.fn() });
+  const lock = service({
+    FingerprintModel, lockRequested: true, fingerprintAuthenticating: false, fingerprintMonitoring: true, fingerprintPaused: true,
+    fingerprintScanning: false, fingerprintRejected: false, fingerprintRejectCount: 0, fingerprintScanTimer: timer(),
+    fingerprintRejectTimer: timer(), idleBlankTimer: timer(), runWake: vi.fn(() => { lock.fingerprintPaused = false; }), logEvent: vi.fn(),
+  }, "applyFingerprintMonitorLine", "noteFingerprintRejected", "clearFingerprintScan", "clearFingerprintReject");
+  lock.applyFingerprintMonitorLine(present);
+  expect(lock.fingerprintScanning).toBe(false);
+  lock.fingerprintAuthenticating = true;
+  lock.applyFingerprintMonitorLine(present);
+  expect(lock.fingerprintScanning).toBe(true);
+  expect(lock.runWake).toHaveBeenCalledOnce();
+  expect(lock.idleBlankTimer.stop).toHaveBeenCalledOnce();
+  lock.noteFingerprintRejected();
+  expect(lock).toMatchObject({ fingerprintScanning: false, fingerprintRejected: true, fingerprintRejectCount: 1 });
+  lock.clearFingerprintReject();
+  expect(lock.fingerprintRejected).toBe(false);
 });
 
 test("status adds the presentation without changing what restart-shell reads", () => {
