@@ -172,6 +172,22 @@ check "--update installs the release and restarts the shell" "$(calls | grep -cE
 check "the new version is in place" "$("$link" --version)" "veil $version"
 check "and can update again" "$([[ -f $plugin/bin/install.sh ]] && echo yes)" "yes"
 
+set_installed 0.0.9
+VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" "$link" --update >/dev/null 2>&1
+check "an update that cannot swap the lock fails" "$?" "1"
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "running --update again finishes it" "$?:$(calls | grep -cE "^${extracted}omarchy-restart-shell ;\$")" "0:1"
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "and then there is nothing left to do" "$?:$(cat "$log")" "0:"
+
+VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" "$install" >/dev/null 2>&1
+set_installed 99.0.0
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "an unfinished install newer than the release is reported, not downgraded" "$?:$("$link" --version)$(cat "$log")" "1:veil 99.0.0"
+
 "$link" --bogus >/dev/null 2>&1
 check "veil refuses an unknown option" "$?" "2"
 
