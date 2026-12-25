@@ -39,9 +39,9 @@ output answers no frames.
 3. After the fourth check it logs `gave up after 4 checks` and stops. A new
    frame from a missing surface, a wake or a hotplug starts it again.
 
-## What it cannot do
+## A new shell when the check gives up
 
-**It does not bring a stalled surface back.** Nothing in QML can:
+Nothing in QML brings a stalled surface back:
 
 | Tried | Result |
 |---|---|
@@ -50,14 +50,52 @@ output answers no frames.
 | `Quickshell.reload(true)`, a new `WlSessionLock` | Wayland protocol error, the shell exits |
 | Unplugging and replugging the monitor | A new surface that draws |
 
-The session stays locked in all of them. To recover by hand from a TTY or over
-SSH, stop the shell process, then run `omarchy-restart-shell`: it finds the
-lock without an owner and locks again with new surfaces.
+The session stays locked in all of them, so Veil replaces the shell. Once the
+check has failed and no password is being checked, the service starts
+`bin/recover-lock` with `systemd-run --user`, since it has to outlive the shell.
+
+The helper restarts nothing unless all of this holds:
+
+- The pid it got is the shell, and this lock has had no restart yet.
+- The login session is the one on screen. Nothing draws behind another VT.
+- Hyprland has `misc:allow_session_lock_restore` on, or a new shell could not
+  take the lock over.
+- `omarchy-hyprland-session-locked` says the session is locked.
+- `lock status` still says `secure` and `presentation: failed`, and a monitor
+  that misses the lock is on.
+- `misc:lockdead_screen_delay` could be set to 0.
+
+That last one keeps the windows hidden. Hyprland blocks input for as long as the
+session is locked, but when a new client takes the lock over it draws the
+windows until that client is `secure` or this delay (1 s by default) has passed.
+With the default, the desktop showed for about a frame in 2 of 3 restarts.
+
+The helper then sends the shell SIGKILL, stops its launcher
+(`omarchy-launch-shell`, which would start another shell) and runs
+`omarchy-restart-shell`. That finds a lock without a client and locks again. The
+order matters: a launcher told to stop sends SIGTERM to a live shell, and no
+shutdown code should run while it holds the lock. Hyprland keeps the session
+locked in between and shows its own "lock screen app died" screen. The bar and
+other shell surfaces close and come back.
+
+**One restart per lock.** The record is `$XDG_RUNTIME_DIR/arzaroth-veil-restarted`,
+written before the kill. It holds the delay to give back to Hyprland.
+Only `releaseLock()`, after a successful authentication, deletes it: the new
+shell's own lock must not, or a driver that keeps failing would restart it
+forever. While it exists `bin/snapshot` captures nothing, since it would capture
+Hyprland's screen. If the record is left behind, later locks are still checked
+but not recovered, and the delay stays 0, until the next unlock through Veil or
+the next login.
+
+The service logs `lock-recovery: asking for a new shell`. The helper's own
+messages are in `journalctl --user -u arzaroth-veil-recover-lock`. If it
+declined or failed, recover by hand from a TTY or over SSH: stop the shell
+process, then run `omarchy-restart-shell`.
 
 A surface that gets no graphics context at all is different. Nothing handles
-its `sceneGraphError`, so Qt aborts the shell, Quickshell restarts it and the
-stranded-lock recovery locks again. Handling that signal would leave a blank
-lock instead. Quickshell does not restart a shell under 10 seconds old.
+its `sceneGraphError`, so Qt aborts the shell, `omarchy-launch-shell` starts
+another and the stranded-lock recovery locks again. Handling that signal would
+leave a blank lock instead. The launcher gives up after 5 relaunches in a minute.
 
 ## Status
 
@@ -73,9 +111,9 @@ lock instead. Quickshell does not restart a shell under 10 seconds old.
 `presented` is false while a check runs, so act on `presentation == "failed"`.
 
 `omarchy-restart-shell` refuses to run while `.secure or .requested`, which is
-still true for a stalled lock. To let it through, upstream would need
-`(.secure or .requested) and .presentation != "failed"`. Its relock would then
-have to stop the old shell first, as it does for a stranded lock.
+still true for a stalled lock. That is why the helper stops the shell first. To
+let it through, upstream would need
+`(.secure or .requested) and .presentation != "failed"`.
 
 ## Snapshots
 
@@ -86,7 +124,8 @@ They still run in parallel, because one at a time may not fit the 150 ms wait.
 
 ## Sources
 
-- [PresentationWatch.qml](../../omarchy/arzaroth.veil/PresentationWatch.qml), [FrameProbe.qml](../../omarchy/arzaroth.veil/FrameProbe.qml), [src/Model.mts](../../src/Model.mts)
+- [PresentationWatch.qml](../../omarchy/arzaroth.veil/PresentationWatch.qml), [FrameProbe.qml](../../omarchy/arzaroth.veil/FrameProbe.qml), [bin/recover-lock](../../omarchy/arzaroth.veil/bin/recover-lock), [src/Model.mts](../../src/Model.mts)
 - Qt 6.12.1: `QWaylandGLContext::swapBuffers`, `QRhiGles2::endFrame`, `QWaylandWindow::waitForFrameSync`
 - Quickshell `2b4501a`: `LockWindowExtension::setVisible`, `WlSessionLock::~WlSessionLock`
-- Hyprland 0.57.2: `CSessionLockManager::onLockscreenRenderedOnMonitor`
+- Omarchy 4.6.2: `omarchy-launch-shell`, `omarchy-restart-shell`
+- Hyprland 0.57.2: `CSessionLockManager::onLockscreenRenderedOnMonitor`, `shallConsiderLockMissing`, `IHyprRenderer::renderAllClientsForWorkspace`

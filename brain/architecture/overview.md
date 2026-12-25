@@ -14,6 +14,7 @@ session lock and creates one `LockView` per monitor on lock.
 | `poster.sh` | upstream, unchanged | Poster frame for video wallpapers |
 | `PresentationWatch.qml`, `FrameProbe.qml` | Veil | Check that each lock surface keeps drawing |
 | `bin/snapshot` | Veil | Captures each monitor with `grim`, and cleans up |
+| `bin/recover-lock` | Veil | Replaces a shell whose lock stopped drawing, once per lock |
 | `qmldir` | Veil | Declares the plugin directory to Quickshell |
 | `NOTICE` | | Omarchy's MIT notice, shipped with the plugin |
 

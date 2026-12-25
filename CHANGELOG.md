@@ -15,9 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Veil checks that the lock screen keeps drawing on every monitor. If one
   stops, it is logged as `lock-not-presented` and `omarchy-shell lock status`
   shows it in the new `presented`, `presentation`, `presentAttempt` and
-  `unpresented` fields. Veil checks again three times, but it cannot redraw a
-  monitor that stopped for good. The next locks skip the window snapshot until
-  one draws normally.
+  `unpresented` fields. Veil checks again three times. The next locks skip the
+  window snapshot until one draws normally.
+- If the lock screen still does not draw after those checks, about 25 seconds,
+  Veil restarts the Omarchy shell so that a new one can take the lock over. The
+  session stays locked throughout. The bar and other shell windows close and
+  come back. This happens at most once per lock.
 
 ### Fixed
 

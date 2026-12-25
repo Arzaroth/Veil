@@ -52,14 +52,17 @@ video poster at the output's logical size using a separate `?lockv=` cache key.
 - Each lock surface passes `snapshotFiles[screen.name]` to its view.
 - `captureSnapshots()` takes none while `presentationWatch.presentation.suspect`
   is set, which a missed presentation check does until a lock presents.
+  `bin/snapshot` itself captures nothing in a shell that replaced a stalled one.
 
 ## Presentation
 
-`presentationWatch` runs while the lock is requested and `secure`, paused while
-`fingerprintPaused` marks the displays off. Each lock surface holds a
+`presentationWatch` runs while the lock is requested and `secure` and not
+`unlocking`, paused while `fingerprintPaused` marks the displays off. Each lock surface holds a
 `FrameProbe` that counts its window's `frameSwapped`. The decisions are in
 `Model.stepPresentation`. The watch only logs and feeds `lock status`: it never
-touches `sessionLock` or PAM. See
+touches `sessionLock` or PAM. When it gives up, `recoveryDue` turns true and
+`startRecovery()` runs `bin/recover-lock`, which replaces the whole shell, once
+per lock; `releaseLock()` clears that limit. See
 [../features/presentation.md](../features/presentation.md).
 
 ## Unlock
