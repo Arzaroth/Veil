@@ -235,6 +235,7 @@ test("relocking restarts an unresolved fingerprint enrollment probe", () => {
   const lock = service({
     unlockFadeTimer: timer, fingerprintRecheckTimer: { running: true, stop() { this.running = false; } },
     fingerprintRetryTimer: timer, fingerprintReachTimer: timer, fingerprintResumeTimer: timer,
+    fingerprintScanTimer: timer, fingerprintRejectTimer: timer,
     passwordPam: { active: false }, fingerprintPam: { active: false },
     armBlankTimer: vi.fn(), fingerprintConfigured: false, fingerprintCheckProc: { running: false },
   }, "resetAuthenticationState", "cancelUnlock", "refreshFingerprintStatus");
@@ -259,4 +260,25 @@ test("a returning screen before lid wake recovers the reader and the resume dead
   expect(lock.fingerprintRetryTimer.interval).toBe(FingerprintModel.MATCH_RETRY_MS);
   expect(lock.idleBlankTimer.interval).toBe(15000);
   expect(lock.wakeProcess.running).toBe(true);
+});
+
+test("a finger on the reader scans during the lock's own attempt and holds the blank", () => {
+  const present = "/net/reactivated/Fprint/Device/0: org.freedesktop.DBus.Properties.PropertiesChanged ('net.reactivated.Fprint.Device', {'finger-present': <true>}, @as [])";
+  const timer = () => ({ stop: vi.fn(), restart: vi.fn() });
+  const lock = service({
+    FingerprintModel, lockRequested: true, fingerprintAuthenticating: false, fingerprintMonitoring: true, fingerprintPaused: true,
+    fingerprintScanning: false, fingerprintRejected: false, fingerprintRejectCount: 0, fingerprintScanTimer: timer(),
+    fingerprintRejectTimer: timer(), idleBlankTimer: timer(), runWake: vi.fn(() => { lock.fingerprintPaused = false; }), logEvent: vi.fn(),
+  }, "applyFingerprintMonitorLine", "noteFingerprintRejected", "clearFingerprintScan", "clearFingerprintReject");
+  lock.applyFingerprintMonitorLine(present);
+  expect(lock.fingerprintScanning).toBe(false);
+  lock.fingerprintAuthenticating = true;
+  lock.applyFingerprintMonitorLine(present);
+  expect(lock.fingerprintScanning).toBe(true);
+  expect(lock.runWake).toHaveBeenCalledOnce();
+  expect(lock.idleBlankTimer.stop).toHaveBeenCalledOnce();
+  lock.noteFingerprintRejected();
+  expect(lock).toMatchObject({ fingerprintScanning: false, fingerprintRejected: true, fingerprintRejectCount: 1 });
+  lock.clearFingerprintReject();
+  expect(lock.fingerprintRejected).toBe(false);
 });

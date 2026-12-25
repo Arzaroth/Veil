@@ -78,3 +78,18 @@ describe("sleep and resume", () => {
     expect(F.REACH_TIMEOUT_MS).toBeGreaterThan(F.FAST_ERROR_MS);
   });
 });
+
+test.each([
+  ["a finger landing", "('net.reactivated.Fprint.Device', {'finger-needed': <false>, 'finger-present': <true>}, @as [])", true],
+  ["a finger leaving", "('net.reactivated.Fprint.Device', {'finger-present': <false>}, @as [])", false],
+  ["the reader asking for one", "('net.reactivated.Fprint.Device', {'finger-needed': <true>}, @as [])", null],
+  ["a verdict", "net.reactivated.Fprint.Device.VerifyStatus ('verify-match', true)", null],
+  ["no line", undefined, null],
+])("gdbus monitor: %s", (_, line, present) => {
+  expect(F.parseFingerPresent(line && "/net/reactivated/Fprint/Device/0: org.freedesktop.DBus.Properties.PropertiesChanged " + line)).toBe(present);
+});
+
+test("a watch that keeps exiting restarts ever later, up to a cap", () => {
+  expect([0, 1, 4, 5, 6].map(F.monitorRestartDelayMs)).toEqual([1000, 1000, 1000, 2000, 4000]);
+  expect(F.monitorRestartDelayMs(20)).toBe(F.MONITOR_RESTART_CAP_MS);
+});
