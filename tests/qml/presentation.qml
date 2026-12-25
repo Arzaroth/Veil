@@ -61,8 +61,14 @@ Item {
         }
     }
 
+    property bool authenticating: false
+    property int recoveries: 0
+    readonly property bool recoveryDue: Model.recoveryDue(monitor.presentation, authenticating)
+    onRecoveryDueChanged: if (recoveryDue) recoveries += 1
+
     function lock() {
         events = []
+        recoveries = 0
         left.revive()
         right.revive()
         monitor.locked = false
@@ -118,13 +124,20 @@ Item {
                 lock()
                 left.stall()
                 right.stall()
-                advance(30000)
+                advance(20000)
+                check.equal("no new shell is due while checks remain", root.recoveries, 0)
+                root.authenticating = true
+                advance(10000)
                 phase("every surface stalled exhausts the retries", "failed")
+                check.equal("a password being checked holds the new shell back", root.recoveries, 0)
+                root.authenticating = false
+                check.equal("and then it is due once", root.recoveries, 1)
                 check.equal("with all of them named", monitor.presentation.missing.join(), "DP-1,DP-2")
                 check.equal("one report per check", root.events.length, 4)
                 const asked = left.requests
                 advance(60000)
                 check.equal("and nothing is requested after that", left.requests, asked)
+                check.equal("and no second shell is asked for", root.recoveries, 1)
                 left.revive()
                 left.update()
                 phase("a frame from a surface given up on reopens the check", "checking")
