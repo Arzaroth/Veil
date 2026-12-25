@@ -45,6 +45,7 @@ answer. Every leaf doc ends with the source files behind it.
 | [lock-screen.md](features/lock-screen.md) | Clock, date, name, info line, branding art, the shake. |
 | [settings.md](features/settings.md) | The `config.toml` keys, defaults and validation. |
 | [timing.md](features/timing.md) | The 150 ms pre-lock wait and the 30 s before blanking. |
+| [presentation.md](features/presentation.md) | Checking that the lock surfaces keep drawing, and what happens when one stops. |
 
 ## Find by question
 
@@ -56,6 +57,7 @@ answer. Every leaf doc ends with the source files behind it.
 | How do I change the name, clock format, art or blank delay? | [features/settings.md](features/settings.md) |
 | Why is my setting ignored? | [features/settings.md](features/settings.md) |
 | Why 150 ms before locking, and when is it 500? | [features/timing.md](features/timing.md) |
+| The session is locked but I see no lock screen. Why, and what now? | [features/presentation.md](features/presentation.md) |
 | Why is my QML change not showing? | [operations.md](operations.md) |
 | What does the coverage floor measure? | [architecture/testing.md](architecture/testing.md) |
 | Which files are still Omarchy's? | [architecture/overview.md](architecture/overview.md) |

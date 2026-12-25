@@ -373,6 +373,10 @@ Item {
   function captureSnapshots() {
     snapshotEpoch += 1
     snapshotFiles = ({})
+    if (presentationWatch.presentation.suspect) {
+      logEvent("snapshot-skipped: the last lock did not present")
+      return
+    }
     if (snapshotProc.running) return
     var names = Model.screenNames(Quickshell.screens)
     if (names.length === 0) return
@@ -713,6 +717,14 @@ Item {
     }
   }
 
+  PresentationWatch {
+    id: presentationWatch
+    locked: root.lockRequested && sessionLock.secure
+    blanked: root.fingerprintPaused
+    screens: Model.screenNames(Quickshell.screens)
+    onReported: function(event) { root.logEvent(event) }
+  }
+
   WlSessionLock {
     id: sessionLock
 
@@ -794,6 +806,10 @@ Item {
         onWakeRequested: root.runWake()
       }
 
+      FrameProbe {
+        name: lockSurface.screen ? lockSurface.screen.name : ""
+        watch: presentationWatch
+      }
     }
   }
 
@@ -1361,6 +1377,7 @@ Item {
     }
 
     function status(): string {
+      var presentation = presentationWatch.presentation
       return JSON.stringify({
         locked: root.currentlyLocked(),
         requested: root.lockRequested,
@@ -1373,7 +1390,11 @@ Item {
         fingerprintUnavailable: root.fingerprintUnavailable,
         authenticating: root.authenticating,
         lastEvent: root.lastEvent,
-        lastEventAt: root.lastEventAt
+        lastEventAt: root.lastEventAt,
+        presented: presentation.phase === "presented",
+        presentation: presentation.phase,
+        presentAttempt: presentation.attempt,
+        unpresented: presentation.missing
       })
     }
 

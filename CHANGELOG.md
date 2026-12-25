@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The lock shows a finger on the fingerprint reader at once: the field says it
   is checking and the icon pulses. A rejected finger turns the icon red for a
   moment. Neither lets the screen go dark. Carried from Omarchy.
+- Veil checks that the lock screen keeps drawing on every monitor. If one
+  stops, it is logged as `lock-not-presented` and `omarchy-shell lock status`
+  shows it in the new `presented`, `presentation`, `presentAttempt` and
+  `unpresented` fields. Veil checks again three times, but it cannot redraw a
+  monitor that stopped for good. The next locks skip the window snapshot until
+  one draws normally.
 
 ### Fixed
 

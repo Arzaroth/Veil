@@ -50,6 +50,17 @@ video poster at the output's logical size using a separate `?lockv=` cache key.
 - `snapshotCleanTimer` deletes the files 3 s after the session locks;
   `dropSnapshots()` clears the map and the files when it unlocks.
 - Each lock surface passes `snapshotFiles[screen.name]` to its view.
+- `captureSnapshots()` takes none while `presentationWatch.presentation.suspect`
+  is set, which a missed presentation check does until a lock presents.
+
+## Presentation
+
+`presentationWatch` runs while the lock is requested and `secure`, paused while
+`fingerprintPaused` marks the displays off. Each lock surface holds a
+`FrameProbe` that counts its window's `frameSwapped`. The decisions are in
+`Model.stepPresentation`. The watch only logs and feeds `lock status`: it never
+touches `sessionLock` or PAM. See
+[../features/presentation.md](../features/presentation.md).
 
 ## Unlock
 
