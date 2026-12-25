@@ -81,7 +81,12 @@ lock surfaces' views and the preview get `settings`. See
 
 `idleBlankTimer.idleMs` follows `settings.blankAfterMs` (30 s by default).
 `lockIdleMonitor` covers media keys that never reach the lock surface. It
-leaves active password checks and pending countdowns alone. The sleep watch,
+leaves active password checks and pending countdowns alone, and wakes a paused
+reader when input resumes. The countdown leaves the blank to it while input is
+active. A finger on the reader or a fresh rejection (`fingerprintHoldsDisplay`)
+holds the blank as a password check does. `fingerprintMonitorProc` runs
+`gdbus monitor` on fprintd while locked with a finger enrolled. It only shows
+a scan: PAM alone decides the unlock. The sleep watch,
 a returning monitor after sleep and the lid helper's `lock wake` IPC both call `runWake()`. The first to notice
 sleep restores the fingerprint retry grace and requests a 15 s countdown.
 The timer tracks that deadline in `resumeUntil`. A subsequent wake uses the

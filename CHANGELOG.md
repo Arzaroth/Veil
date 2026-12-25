@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The lock shows a finger on the fingerprint reader at once: the field says it
+  is checking and the icon pulses. A rejected finger turns the icon red for a
+  moment. Neither lets the screen go dark. Carried from Omarchy.
+
 ### Fixed
 
+- Keys that never reach the lock, such as the power key, now wake the
+  fingerprint reader on a blanked lock. Carried from Omarchy.
 - The plugin ships a `qmldir`, so Quickshell no longer warns that the plugin folder is outside its config folder.
 
 ## [0.2.1] - 2026-12-14
