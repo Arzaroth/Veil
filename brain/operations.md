@@ -42,7 +42,7 @@ coverage jobs separately. Each CI job has a 30-minute timeout.
 |---|---|
 | `js` | `pnpm typecheck`, `pnpm build` with no diff under `omarchy/` (the committed `Model.mjs` is fresh), `pnpm test` |
 | `qml` | `qmllint` over `omarchy/**/*.qml` (allows unresolved shell imports, rejects syntax and file-open errors), then `tests/qml/run.sh` |
-| `shell` | [ShellCheck](../scripts/lint-shell.sh) including the gate wrappers, `tests/snapshot/run.sh`, `tests/install/run.sh`, `tests/package/run.sh` |
+| `shell` | [ShellCheck](../scripts/lint-shell.sh) including the gate wrappers, `tests/snapshot/run.sh`, `tests/recover/run.sh`, `tests/install/run.sh`, `tests/package/run.sh` |
 | `coverage` | `scripts/coverage.sh --check` (98% of lines over `src/**/*.mts` and the plugin's hand-written JS) |
 
 CI runs on pull requests and on pushes to `master`, on GitHub Actions (the

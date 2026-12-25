@@ -37,6 +37,7 @@ Item {
   readonly property string pluginDir: Qt.resolvedUrl(".").toString().replace(/^file:\/\//, "").replace(/\/$/, "")
   property bool pendingSessionLock: false
   property bool authenticatingPassword: false
+  readonly property bool recoveryDue: Model.recoveryDue(presentationWatch.presentation, authenticatingPassword)
   property bool fingerprintAuthenticating: false
   // The reader has a finger and is matching it. pam_fprintd says nothing until
   // the verdict, and a match-on-chip reader (a Mac's Touch ID, behind its
@@ -292,6 +293,8 @@ Item {
     }
   }
 
+  onRecoveryDueChanged: if (recoveryDue) startRecovery()
+
   function logEvent(event) {
     lastEvent = event
     lastEventAt = new Date().toISOString()
@@ -392,6 +395,12 @@ Item {
     cleanSnapshotProc.running = true
   }
 
+  function startRecovery() {
+    if (recoverProc.running) return
+    logEvent("lock-recovery: asking for a new shell")
+    recoverProc.running = true
+  }
+
   function releaseLock() {
     unlocking = false
     if (!root.currentlyLocked()) return
@@ -403,6 +412,7 @@ Item {
     resetAuthenticationState()
     idleBlankTimer.stop()
     sessionLock.locked = false
+    forgetRecoveryProc.running = true
     syncSessionLocked()
     logEvent("unlocked")
     runWake()
@@ -719,7 +729,7 @@ Item {
 
   PresentationWatch {
     id: presentationWatch
-    locked: root.lockRequested && sessionLock.secure
+    locked: root.lockRequested && sessionLock.secure && !root.unlocking
     blanked: root.fingerprintPaused
     screens: Model.screenNames(Quickshell.screens)
     onReported: function(event) { root.logEvent(event) }
@@ -980,6 +990,19 @@ Item {
       }
       root.snapshotFiles = Model.parseSnapshots(snapshotOutput.text)
     }
+  }
+
+  Process {
+    id: recoverProc
+    command: Model.recoveryCommand(root.pluginDir, Quickshell.processId)
+    onExited: function(exitCode) {
+      if (exitCode !== 0) root.logEvent("lock-recovery: the helper did not start, exit=" + exitCode)
+    }
+  }
+
+  Process {
+    id: forgetRecoveryProc
+    command: [root.pluginDir + "/bin/recover-lock", "forget"]
   }
 
   Process {

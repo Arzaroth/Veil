@@ -92,6 +92,9 @@ jobs:
       - name: Snapshot helper
         run: tests/snapshot/run.sh
 
+      - name: Recovery helper
+        run: tests/recover/run.sh
+
       - name: Install script
         run: tests/install/run.sh
 

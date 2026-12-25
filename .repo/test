@@ -4,5 +4,6 @@ scripts/coverage.sh --check
 tests/qml/lint.sh
 tests/qml/run.sh
 tests/snapshot/run.sh
+tests/recover/run.sh
 tests/install/run.sh
 tests/package/run.sh

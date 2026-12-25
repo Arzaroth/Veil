@@ -5,10 +5,11 @@
 | `tests/js/*.test.mjs` | `src/Model.mts` (imported directly) and `FingerprintModel.js` (with `createRequire`); the manifest | `pnpm test` |
 | `tests/js/service.test.mjs` | Service functions and signal handlers in an isolated JS context with fake PAM events, timers, lock state and wallpaper service | `pnpm test` |
 | `tests/qml/lockview.qml` | The real `LockView` in a QML runtime: name, info line, branding file, reveal before and after `presented`, fade out on `unlocking`, charging icon, missing art, `branding = false` from the settings hiding art and wordmark, the full name and the bar clock formats reaching the view, shake and reset, reduced motion, wallpaper keys and decode size | `tests/qml/run.sh` |
-| `tests/qml/presentation.qml` | The real `PresentationWatch` and `FrameProbe` with fake lock windows and a fake clock: a normal lock, one and every surface stalled, recovery on a retry, retries exhausted, hotplug during recovery, blank and wake; and one real window | `tests/qml/run.sh` |
+| `tests/qml/presentation.qml` | The real `PresentationWatch` and `FrameProbe` with fake lock windows and a fake clock: a normal lock, one and every surface stalled, recovery on a retry, retries exhausted, when a new shell is due, hotplug during recovery, blank and wake; and one real window | `tests/qml/run.sh` |
 | `tests/snapshot/run.sh` | `bin/snapshot` with a fake `grim`: output lines, a failed output left out, 0700/0600 modes, replace, clean, no runtime dir | `tests/snapshot/run.sh` |
+| `tests/recover/run.sh` | `bin/recover-lock` with fake `omarchy-*`, `hyprctl` and `loginctl`, and real processes as launcher and shell: the windows kept hidden first, SIGKILL before the launcher stops, one restart per lock, every refusal, a failed restart tried once more, no snapshot afterwards | `tests/recover/run.sh` |
 | `tests/install/run.sh` | `scripts/install.sh` with fake `omarchy-*` tools: call order, rollback, uninstall, refusals; and a release served over `file://`: piped install, `--version`, a tampered archive, a missing release | `tests/install/run.sh` |
-| `tests/package/run.sh` | `scripts/package.sh`: archive name, checksum, contents, no sources, executable helper, reproducible | `tests/package/run.sh` |
+| `tests/package/run.sh` | `scripts/package.sh`: archive name, checksum, contents, no sources, executable helpers, reproducible | `tests/package/run.sh` |
 
 ## The QML harness
 

@@ -2,7 +2,7 @@
 
 **Kind** Rule
 
-**Status** active
+**Status** superseded
 
 **Who** The maintainer asked to prefer rebuilding the surface, never to unlock, and to have a design that needs a new process proposed before it is built. The agent tested the ways to rebuild.
 

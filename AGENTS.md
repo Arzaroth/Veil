@@ -81,7 +81,7 @@ before Hyprland shows them; a fade started at creation played mostly unseen
 and read as a jump from the windows to a blurred wallpaper. The harness
 (`tests/qml/lockview.qml`) asserts nothing is revealed before `presented`.
 
-## A lock that stops drawing is reported, never unlocked
+## A lock that stops drawing gets a new shell, never an unlock
 
 `secure` does not mean the lock is visible. `PresentationWatch` checks that each
 lock surface keeps drawing and reports it in the log and `lock status`
@@ -96,6 +96,13 @@ lock surface keeps drawing and reports it in the log and `lock status`
   shell and the restarted one locks again; handled, the lock stays blank.
 - The existing `lock status` fields keep their meaning: `omarchy-restart-shell`
   reads `.secure` and `.requested`.
+- `bin/recover-lock` checks everything before it stops the shell, sends SIGKILL
+  and never SIGTERM, and stops the launcher only after the shell
+  (`tests/recover/run.sh`).
+- It never stops the shell before `misc:lockdead_screen_delay` is 0. Otherwise
+  Hyprland shows the windows for a moment when the new shell locks.
+- One restart per lock. Only `releaseLock()` clears the record, never
+  `beginLock()`, or a failing driver restarts the shell forever.
 
 ## Model.mjs is generated, and committed
 
