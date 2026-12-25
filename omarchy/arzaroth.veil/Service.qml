@@ -349,6 +349,10 @@ Item {
   function captureSnapshots() {
     snapshotEpoch += 1
     snapshotFiles = ({})
+    if (presentationWatch.presentation.suspect) {
+      logEvent("snapshot-skipped: the last lock did not present")
+      return
+    }
     if (snapshotProc.running) return
     var names = Model.screenNames(Quickshell.screens)
     if (names.length === 0) return
