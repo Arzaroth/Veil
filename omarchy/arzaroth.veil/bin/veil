@@ -31,11 +31,15 @@ current="$(jq -er .version "$BIN_DIR/../manifest.json")" || fail "could not read
 case "${1:-}" in
 --update)
   find_versions
-  if [[ $available == false ]]; then
+  if [[ -e $BIN_DIR/../.unfinished && $available == false ]]; then
+    [[ $current == "$latest" ]] || fail "the last install of $current did not finish. Run its scripts/install.sh again."
+    echo "The last install did not finish. Installing Veil $latest again..."
+  elif [[ $available == false ]]; then
     echo "Veil $current is up to date (latest release: $latest)."
     exit 0
+  else
+    echo "Updating Veil $current to $latest..."
   fi
-  echo "Updating Veil $current to $latest..."
   exec bash "$BIN_DIR/install.sh" --version "$latest"
   ;;
 --check-update)

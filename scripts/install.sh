@@ -25,6 +25,7 @@ PLUGIN_ID="arzaroth.veil"
 STOCK_ID="omarchy.lock"
 PLUGIN_SRC="${REPO_DIR:-/nonexistent}/omarchy/$PLUGIN_ID"
 PLUGIN_DIR="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
+UNFINISHED="$PLUGIN_DIR/.unfinished"
 COMMAND="$PLUGIN_DIR/bin/veil"
 COMMAND_LINK="$HOME/.local/bin/veil"
 
@@ -134,9 +135,10 @@ info "Validating the plugin manifest..."
 omarchy-plugin-validate "$PLUGIN_SRC"
 
 info "Installing the plugin to $PLUGIN_DIR"
-mkdir -p "$(dirname "$PLUGIN_DIR")"
 rm -rf "$PLUGIN_DIR"
-cp -aL "$PLUGIN_SRC" "$PLUGIN_DIR"
+mkdir -p "$PLUGIN_DIR"
+touch "$UNFINISHED"
+cp -aL "$PLUGIN_SRC/." "$PLUGIN_DIR"
 cp -L "$SELF" "$PLUGIN_DIR/bin/install.sh"
 omarchy-shell -q shell rescanPlugins >/dev/null 2>&1 || true
 
@@ -171,6 +173,7 @@ if ! omarchy-plugin-disable "$STOCK_ID"; then
   exit 1
 fi
 
+rm -f "$UNFINISHED"
 link_command
 restart_shell
 
