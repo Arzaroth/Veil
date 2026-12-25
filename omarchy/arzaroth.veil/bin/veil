@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+API_URL="${VEIL_API_URL:-https://api.github.com/repos/Arzaroth/Veil}"
+BIN_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+
+usage() {
+  cat <<'USAGE'
+Usage: veil [--update | --check-update | --version | --help]
+
+  --update        Install the latest release and restart the shell
+  --check-update  Print the installed and latest versions as JSON
+  --version       Print the installed version
+USAGE
+}
+fail() { printf 'veil: %s\n' "$*" >&2; exit 1; }
+
+find_versions() {
+  latest="$(curl -fsSL --max-time 20 "$API_URL/releases/latest" | jq -r '.tag_name // empty')" || latest=""
+  latest="${latest#v}"
+  [[ $latest =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "could not find the latest release."
+  available=false
+  if [[ $current != "$latest" && $(printf '%s\n' "$current" "$latest" | sort -V | tail -n 1) == "$latest" ]]; then
+    available=true
+  fi
+}
+
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
+current="$(jq -er .version "$BIN_DIR/../manifest.json")" || fail "could not read the installed version."
+
+case "${1:-}" in
+--update)
+  find_versions
+  if [[ -e $BIN_DIR/../.unfinished && $available == false ]]; then
+    [[ $current == "$latest" ]] || fail "the last install of $current did not finish. Run its scripts/install.sh again."
+    echo "The last install did not finish. Installing Veil $latest again..."
+  elif [[ $available == false ]]; then
+    echo "Veil $current is up to date (latest release: $latest)."
+    exit 0
+  else
+    echo "Updating Veil $current to $latest..."
+  fi
+  exec bash "$BIN_DIR/install.sh" --version "$latest"
+  ;;
+--check-update)
+  find_versions
+  jq -cn --arg current "$current" --arg latest "$latest" --argjson available "$available" \
+    '{current: $current, latest: $latest, available: $available}'
+  ;;
+-V | --version) echo "veil $current" ;;
+"" | -h | --help) usage ;;
+*) usage >&2; exit 2 ;;
+esac

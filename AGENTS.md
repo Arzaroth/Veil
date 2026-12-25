@@ -54,6 +54,9 @@ archive before it validates, copies or enables anything; a mismatch leaves
 the machine as it was. It then runs the installer inside the archive, so the
 swap order above holds for releases too. `tests/install/run.sh` serves a
 release over `file://` and asserts both, including a tampered archive.
+`veil --update` (`omarchy/arzaroth.veil/bin/veil`) only compares versions and
+runs the installed copy of `install.sh`; never give it its own download or
+lock swap. The same test covers it.
 `scripts/package.sh` must keep shipping `scripts/install.sh` next to
 `omarchy/arzaroth.veil/` (`tests/package/run.sh`).
 

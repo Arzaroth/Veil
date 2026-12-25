@@ -23,12 +23,12 @@ check "the checksum matches" "$(cd "$work/a" && sha256sum -c SHA256SUMS >/dev/nu
 listing="$(tar -tzf "$work/a/$name.tar.gz" | sort)"
 for path in "$name/scripts/install.sh" "$name/omarchy/arzaroth.veil/manifest.json" \
   "$name/omarchy/arzaroth.veil/Model.mjs" "$name/omarchy/arzaroth.veil/bin/snapshot" \
-  "$name/omarchy/arzaroth.veil/bin/recover-lock" \
+  "$name/omarchy/arzaroth.veil/bin/recover-lock" "$name/omarchy/arzaroth.veil/bin/veil" \
   "$name/omarchy/arzaroth.veil/NOTICE" "$name/LICENSE"; do
   check "the archive has $path" "$(grep -qx "$path" <<<"$listing" && echo yes)" "yes"
 done
 check "no sources or tests ship" "$(grep -cE '/(src|tests|node_modules)/' <<<"$listing")" "0"
-for helper in snapshot recover-lock; do
+for helper in snapshot recover-lock veil; do
   check "$helper stays executable" "$(tar -tvzf "$work/a/$name.tar.gz" "$name/omarchy/arzaroth.veil/bin/$helper" | cut -c4)" "x"
 done
 

@@ -61,7 +61,7 @@ answer. Every leaf doc ends with the source files behind it.
 | Why is my QML change not showing? | [operations.md](operations.md) |
 | What does the coverage floor measure? | [architecture/testing.md](architecture/testing.md) |
 | Which files are still Omarchy's? | [architecture/overview.md](architecture/overview.md) |
-| How do I install, update or uninstall? Without cloning? | [architecture/distribution.md](architecture/distribution.md) |
+| How do I install, update (`veil --update`) or uninstall? Without cloning? | [architecture/distribution.md](architecture/distribution.md) |
 | How is a release built and published? | [architecture/distribution.md](architecture/distribution.md), [operations.md](operations.md) |
 
 ## Maintaining the brain

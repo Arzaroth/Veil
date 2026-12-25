@@ -8,7 +8,7 @@
 | `tests/qml/presentation.qml` | The real `PresentationWatch` and `FrameProbe` with fake lock windows and a fake clock: a normal lock, one and every surface stalled, recovery on a retry, retries exhausted, when a new shell is due, hotplug during recovery, blank and wake; and one real window | `tests/qml/run.sh` |
 | `tests/snapshot/run.sh` | `bin/snapshot` with a fake `grim`: output lines, a failed output left out, 0700/0600 modes, replace, clean, no runtime dir | `tests/snapshot/run.sh` |
 | `tests/recover/run.sh` | `bin/recover-lock` with fake `omarchy-*`, `hyprctl` and `loginctl`, and real processes as launcher and shell: the windows kept hidden first, SIGKILL before the launcher stops, one restart per lock, every refusal, a failed restart tried once more, no snapshot afterwards | `tests/recover/run.sh` |
-| `tests/install/run.sh` | `scripts/install.sh` with fake `omarchy-*` tools: call order, rollback, uninstall, refusals; and a release served over `file://`: piped install, `--version`, a tampered archive, a missing release | `tests/install/run.sh` |
+| `tests/install/run.sh` | `scripts/install.sh` with fake `omarchy-*` tools: call order, rollback, uninstall, refusals; and a release served over `file://`: piped install, `--version`, a tampered archive, a missing release; and the `veil` command: its link, `--check-update`, `--update` | `tests/install/run.sh` |
 | `tests/package/run.sh` | `scripts/package.sh`: archive name, checksum, contents, no sources, executable helpers, reproducible | `tests/package/run.sh` |
 
 ## The QML harness

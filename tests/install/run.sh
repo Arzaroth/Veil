@@ -51,6 +51,9 @@ calls() { grep -v rescanPlugins "$log" | tr '\n' ';'; }
 "$install" >/dev/null
 check "install exits cleanly" "$?" "0"
 check "the plugin is copied" "$([[ -f $plugin/manifest.json && -x $plugin/bin/snapshot ]] && echo yes)" "yes"
+link="$HOME/.local/bin/veil"
+check "the veil command is linked" "$(readlink "$link")" "$plugin/bin/veil"
+check "and reports the installed version" "$("$link" --version)" "veil $(jq -r .version "$repo/package.json")"
 check "validate, enable Veil, then disable the stock lock, then restart" "$(calls)" \
   "omarchy-plugin-validate $repo/omarchy/arzaroth.veil;omarchy-plugin-enable arzaroth.veil;omarchy-plugin-disable omarchy.lock;omarchy-restart-shell ;"
 
@@ -72,6 +75,15 @@ check "uninstall exits cleanly" "$?" "0"
 check "uninstall enables the stock lock before removing Veil" "$(calls)" \
   "omarchy-plugin-enable omarchy.lock;omarchy-plugin-disable arzaroth.veil;"
 check "the plugin folder is gone" "$([[ -e $plugin ]] && echo present || echo gone)" "gone"
+check "and so is the veil command" "$([[ -L $link ]] && echo present || echo gone)" "gone"
+
+echo other >"$link"
+"$install" --no-restart >/dev/null 2>&1
+check "a veil command that is not ours does not fail the install" "$?" "0"
+check "and is left alone" "$(cat "$link")" "other"
+"$install" --uninstall --no-restart >/dev/null 2>&1
+check "uninstall leaves it alone too" "$(cat "$link")" "other"
+rm "$link"
 
 "$install" --bogus >/dev/null 2>&1
 check "an unknown option is refused" "$?" "1"
@@ -140,6 +152,45 @@ rm -rf "$plugin"
 "$install" --version "$version" --no-restart >/dev/null 2>&1
 check "--version installs that release even from a checkout" "$(calls | grep -cE "^$extracted\$")" "1"
 
+check "--check-update reports the current release" "$("$link" --check-update)" \
+  "{\"current\":\"$version\",\"latest\":\"$version\",\"available\":false}"
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "--update with nothing newer succeeds" "$?" "0"
+check "and touches nothing" "$(cat "$log")" ""
+
+set_installed() { jq --arg v "$1" '.version = $v' "$plugin/manifest.json" >"$work/manifest" && cp "$work/manifest" "$plugin/manifest.json"; }
+set_installed 99.0.0
+"$link" --update >/dev/null 2>&1
+check "--update never downgrades" "$("$link" --version)$(cat "$log")" "veil 99.0.0"
+
+set_installed 0.0.9
+check "--check-update sees a newer release" "$("$link" --check-update | jq .available)" "true"
+"$link" --update >/dev/null 2>&1
+check "--update succeeds" "$?" "0"
+check "--update installs the release and restarts the shell" "$(calls | grep -cE "^${extracted}omarchy-restart-shell ;\$")" "1"
+check "the new version is in place" "$("$link" --version)" "veil $version"
+check "and can update again" "$([[ -f $plugin/bin/install.sh ]] && echo yes)" "yes"
+
+set_installed 0.0.9
+VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" "$link" --update >/dev/null 2>&1
+check "an update that cannot swap the lock fails" "$?" "1"
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "running --update again finishes it" "$?:$(calls | grep -cE "^${extracted}omarchy-restart-shell ;\$")" "0:1"
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "and then there is nothing left to do" "$?:$(cat "$log")" "0:"
+
+VEIL_FAIL_CALL="omarchy-plugin-disable omarchy.lock" "$install" >/dev/null 2>&1
+set_installed 99.0.0
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "an unfinished install newer than the release is reported, not downgraded" "$?:$("$link" --version)$(cat "$log")" "1:veil 99.0.0"
+
+"$link" --bogus >/dev/null 2>&1
+check "veil refuses an unknown option" "$?" "2"
+
 rm -rf "$plugin"
 : >"$log"
 archive="$srv/download/v$version/veil-$version.tar.gz"
@@ -150,9 +201,22 @@ check "an archive that does not match its checksum is refused" "$?" "1"
 check "and nothing is touched" "$(calls)$([[ -e $plugin ]] && echo present)" ""
 cp "$work/archive" "$archive"
 
+"$install" --no-restart >/dev/null 2>&1
+set_installed 0.0.9
+printf 'x' >>"$archive"
+: >"$log"
+"$link" --update >/dev/null 2>&1
+check "--update refuses an archive that does not match its checksum" "$?" "1"
+check "and keeps the installed version" "$("$link" --version)$(calls)" "veil 0.0.9"
+cp "$work/archive" "$archive"
+
 printf '{"message": "Not Found"}\n' >"$srv/api/releases/latest"
 "$install" --release >/dev/null 2>&1
 check "no release to install is an error" "$?" "1"
+"$link" --check-update >/dev/null 2>&1
+check "--check-update without a release is an error" "$?" "1"
+"$link" --update >/dev/null 2>&1
+check "--update without a release is an error" "$?" "1"
 
 "$install" --version 9.9.9 >/dev/null 2>&1
 check "a release that does not exist is an error" "$?" "1"

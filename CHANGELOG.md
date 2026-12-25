@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `veil --update` installs the latest release, `veil --check-update` prints
+  the installed and latest versions as JSON, and `veil --version` prints the
+  installed one. The installer links the command into `~/.local/bin`. Coming
+  from 0.3.0 or older, run the install command once more to get it.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
