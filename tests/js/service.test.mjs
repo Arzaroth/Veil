@@ -161,10 +161,10 @@ test("only a ready desktop still can replace the per-output preload during a loc
 });
 
 test("idle after a media key only blanks an idle lock without a pending countdown", () => {
-  const state = { lockRequested: true, authenticatingPassword: false, runBlank: vi.fn() };
+  const state = { lockRequested: true, authenticatingPassword: false, fingerprintPaused: false, runBlank: vi.fn(), runWake: vi.fn() };
   const ctx = { isIdle: true, root: state, idleBlankTimer: { running: true } };
   const handler = extract(/onIsIdleChanged: \{([\s\S]*?)\n    \}/);
-  const idle = () => runInNewContext(handler, ctx);
+  const idle = () => runInNewContext("(function () {" + handler + "})()", ctx);
   idle();
   ctx.idleBlankTimer.running = false;
   state.authenticatingPassword = true;
@@ -176,6 +176,24 @@ test("idle after a media key only blanks an idle lock without a pending countdow
   state.lockRequested = true;
   idle();
   expect(state.runBlank).toHaveBeenCalledOnce();
+  ctx.isIdle = false;
+  idle();
+  expect(state.runWake).not.toHaveBeenCalled();
+  state.fingerprintPaused = true;
+  idle();
+  expect(state.runWake).toHaveBeenCalledOnce();
+});
+
+test("the blank countdown leaves the blank to the idle monitor while input is active", () => {
+  const handler = extract(/property double resumeUntil: 0\n    onTriggered: \{([\s\S]*?)\n    \}/);
+  const root = { lockRequested: true, authenticatingPassword: false, armBlankTimer: vi.fn(), runBlank: vi.fn() };
+  const context = { root, Date: { now: () => 1000 }, armedAt: 0, interval: 1000, resumeMs: 15000, lockIdleMonitor: { enabled: true, isIdle: false } };
+  const fire = () => runInNewContext("(function () {" + handler + "})()", context);
+  fire();
+  expect(root.runBlank).not.toHaveBeenCalled();
+  context.lockIdleMonitor.isIdle = true;
+  fire();
+  expect(root.runBlank).toHaveBeenCalledOnce();
 });
 
 test("lock wake lets the lid helper handle an unlocked session", () => {
