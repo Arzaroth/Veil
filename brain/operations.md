@@ -45,8 +45,8 @@ coverage jobs separately. Each CI job has a 30-minute timeout.
 | `shell` | [ShellCheck](../scripts/lint-shell.sh) including the gate wrappers, `tests/snapshot/run.sh`, `tests/recover/run.sh`, `tests/install/run.sh`, `tests/package/run.sh` |
 | `coverage` | `scripts/coverage.sh --check` (98% of lines over `src/**/*.mts` and the plugin's hand-written JS) |
 
-CI runs on pull requests and on pushes to `master`, on GitHub Actions (the
-mirror). A new PR revision cancels the previous CI run for that PR. Each
+CI runs on pull requests and on pushes to `master`, on GitHub Actions.
+A new PR revision cancels the previous CI run for that PR. Each
 push to `master` runs independently. Forgejo Actions are off.
 
 ## Working on the QML
