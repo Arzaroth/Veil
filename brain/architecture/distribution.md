@@ -57,7 +57,7 @@ above. Nothing checks for updates on its own.
 commit time. `.github/workflows/release.yml` runs on a `vX.Y.Z` tag: it checks
 the tag against `package.json` and `manifest.json` and that `CHANGELOG.md` has
 the section, runs the unit gate, packages, and publishes the GitHub release
-with that section as the notes. Tags reach GitHub through the Forgejo mirror.
+with that section as the notes. Push release tags to GitHub origin.
 
 ## Sources
 

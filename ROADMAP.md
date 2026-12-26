@@ -8,7 +8,7 @@ doc lands in `brain/features/`.
 
 - [x] The lock: snapshot fade on lock and unlock, clock, name, battery, lock
   time, branding art, 150 ms pre-lock wait, 30 s before blanking.
-- [x] Repository on Forgejo with the GitHub mirror, CI (unit tests, QML lint
+- [x] Repository on GitHub with a Forgejo pull mirror, CI (unit tests, QML lint
   and harness, shellcheck, helper and install tests), 98% line coverage gate.
 - [x] `scripts/install.sh` and `--uninstall`.
 - [x] The brain, and the `brain`, `babysit-pr`, `release` and
