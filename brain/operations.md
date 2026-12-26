@@ -45,8 +45,8 @@ coverage jobs separately. Each CI job has a 30-minute timeout.
 | `shell` | [ShellCheck](../scripts/lint-shell.sh) including the gate wrappers, `tests/snapshot/run.sh`, `tests/recover/run.sh`, `tests/install/run.sh`, `tests/package/run.sh` |
 | `coverage` | `scripts/coverage.sh --check` (98% of lines over `src/**/*.mts` and the plugin's hand-written JS) |
 
-CI runs on pull requests and on pushes to `master`, on GitHub Actions (the
-mirror). A new PR revision cancels the previous CI run for that PR. Each
+CI runs on pull requests and on pushes to `master`, on GitHub Actions.
+A new PR revision cancels the previous CI run for that PR. Each
 push to `master` runs independently. Forgejo Actions are off.
 
 ## Working on the QML
@@ -60,8 +60,8 @@ Lock events are logged as `omarchy lock <time> <event>` in
 ## Releasing
 
 The `release` skill: bump `package.json` and `manifest.json`, close the
-changelog section, gate the release commit, tag `vX.Y.Z`, then push to Forgejo. The mirror carries the tag to
-GitHub, where `.github/workflows/release.yml` packages and publishes the
+changelog section, merge the verified PR on GitHub, then push the `vX.Y.Z` tag there.
+On GitHub, `.github/workflows/release.yml` packages and publishes the
 release (see [architecture/distribution.md](architecture/distribution.md)).
 
 ## Upstream
@@ -72,10 +72,7 @@ baseline in `.claude/skills/upstream-check/BASELINES.md`.
 
 ## Hosts
 
-`origin` is Forgejo (`ssh://git@box.arzaroth.com/Arzaroth/Veil.git`); it
-push-mirrors to `github.com/Arzaroth/Veil` on every commit and every 8 h. Never
-push to GitHub directly. If a push does not reach GitHub, force it with
-`smith api -X POST repos/Arzaroth/Veil/push_mirrors-sync`.
+`origin` is GitHub (`Arzaroth/Veil`). Forgejo pulls a read-only copy every eight hours.
 
 ## Sources
 

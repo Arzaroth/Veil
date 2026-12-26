@@ -173,9 +173,9 @@ Keep existing IDs. List records with `mise run decision index` without editing t
   change that leaves a page accurate, explain it in the commit body with
   `Brain-unchanged: brain/path.md | specific reason`.
 - Use the shared `babysit-pr` skill and a topic branch for every change.
-  Open a PR on the GitHub mirror and make it ready for hosted OCR.
+  Open a PR on GitHub and make it ready for hosted OCR.
   Coordinate shared review slots. Never land a draft or push work directly
-  to master. Publish only the verified PR integration to the primary.
+  to master. Merge the verified PR on GitHub. Forgejo pulls a read-only copy.
 - Require the publisher's matching `OCR / review` report on the reviewed
   SHA. Inspect scope, exclusions and findings. Require current CI and
   `OCR / baseline` on the final head. Neither proves model review.
@@ -189,8 +189,6 @@ Keep existing IDs. List records with `mise run decision index` without editing t
   from the last reviewed SHA. Never waive required checks or approvals.
   After a confirmed final review, verify fix-only commits directly and
   report both SHAs. A missing verdict never proves exhaustion.
-- Push only to Forgejo origin. Target the Arzaroth/Veil GitHub mirror for PRs.
-  After CI and review, merge locally with `--no-ff` on master, then push master
-  to origin and verify that the GitHub PR is marked merged.
+- Push topic branches to GitHub origin and merge verified PRs there with a merge commit.
 - Use the release skill for requested releases and upstream-check for drift.
 - No em-dashes in docs or commits.

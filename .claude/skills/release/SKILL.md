@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a Veil release - docs sweep (CHANGELOG, README, AGENTS.md, brain/), version bump in package.json and the plugin manifest, full gate, [<branch>] chore(release) commit, annotated vX.Y.Z tag, push to Forgejo, wait for the GitHub mirror, then watch the Release workflow publish the archive and SHA256SUMS, and install it with the curl one-liner. Use when the user says "cut a release", "release 0.2.0", "ship a version" in this repository.
+description: Cut a Veil release - docs sweep (CHANGELOG, README, AGENTS.md, brain/), version bump in package.json and the plugin manifest, full gate, [<branch>] chore(release) commit, annotated vX.Y.Z tag, push the tag to GitHub, then watch the Release workflow publish the archive and SHA256SUMS, and install it with the curl one-liner. Use when the user says "cut a release", "release 0.2.0", "ship a version" in this repository.
 ---
 
 # Cutting a Veil release
@@ -54,8 +54,8 @@ BASE_REF=origin/master mise run gate || exit 1
 ```
 
 Use babysit-pr to push the release branch to origin and open a ready PR
-on the GitHub mirror. Wait for CI, hosted OCR and required approvals.
-Integrate under AGENTS.md and verify the resulting master on both hosts.
+on GitHub. Wait for CI, hosted OCR and required approvals.
+Integrate under AGENTS.md and verify the merged commit on GitHub.
 Check the integrated version and changelog and set `integrated_sha` to that exact commit.
 
 ```bash
@@ -70,16 +70,7 @@ impact map entry on the manifest. Without them the gate's decision and brain
 checks fail. A file that starts carrying the version joins the bump table and
 that record in the same branch.
 
-End the commit with the `Co-Authored-By` trailer. Push to `origin` only. Then
-wait for the mirror to carry the tag:
-
-```bash
-smith api repos/Arzaroth/Veil/push_mirrors          # last_update, last_error
-gh api repos/Arzaroth/Veil/git/ref/tags/vx.y.z --jq .object.sha
-```
-
-Re-request the sync (`smith api -X POST repos/Arzaroth/Veil/push_mirrors-sync`)
-while `last_error` is set or the tag is missing.
+Verify the tag on GitHub with `gh api repos/Arzaroth/Veil/git/ref/tags/vx.y.z --jq .object.sha`.
 
 ## 6. Watch
 
@@ -105,7 +96,7 @@ patch rather than moving a published tag.
 
 ## Done when
 
-The tag is on Forgejo and GitHub, the release exists with `veil-x.y.z.tar.gz`
+The tag is on GitHub, the release exists with `veil-x.y.z.tar.gz`
 and `SHA256SUMS`, its notes are the changelog section, and the `curl` install
 put that version in place. Report the version, the release URL and the
 one-line theme. Remove the release worktree only if this run created it.
